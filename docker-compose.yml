@@ -1,7 +1,16 @@
-version: '3.8'
+# Docker Compose configuration for CRM system
+# Note: version is no longer required in Docker Compose V2+
+# The Compose Specification is versioned separately from Docker Compose
 
 services:
-  postgres:
+  # =============================================================================
+  # CRM DATABASE (SOURCE OF TRUTH)
+  # =============================================================================
+  # This is the ONLY database that stores business entities.
+  # All validated leads, appointments, and activities live here.
+  # No external service writes directly to this database.
+  # =============================================================================
+  postgres-crm:
     image: postgres:latest
     container_name: crm-postgres
     restart: unless-stopped
@@ -12,13 +21,45 @@ services:
     ports:
       - '5432:5432'
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_crm_data:/var/lib/postgresql/data
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U postgres']
       interval: 10s
       timeout: 5s
       retries: 5
 
+  # =============================================================================
+  # INGESTION DATABASE (STAGING / BUFFER)
+  # =============================================================================
+  # High-throughput append-only database for incoming raw data.
+  # Optimized for fast writes - never blocks on CRM business logic.
+  # Data here is NOT the source of truth - it's a processing queue.
+  # Records are marked 'processed' after CRM Core confirms receipt.
+  # =============================================================================
+  postgres-ingestion:
+    image: postgres:latest
+    container_name: ingestion-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ingestion
+    ports:
+      - '5433:5432'
+    volumes:
+      - postgres_ingestion_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # =============================================================================
+  # MESSAGE QUEUE (OPTIONAL - FOR EVENT-DRIVEN PROCESSING)
+  # =============================================================================
+  # Can be used to trigger worker processing instead of polling.
+  # Provides better scalability for high-volume ingestion.
+  # =============================================================================
   rabbitmq:
     image: rabbitmq:management
     container_name: crm-rabbitmq
@@ -38,5 +79,6 @@ services:
       retries: 5
 
 volumes:
-  postgres_data:
+  postgres_crm_data:
+  postgres_ingestion_data:
   rabbitmq_data:

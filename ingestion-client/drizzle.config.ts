@@ -7,6 +7,6 @@ export default defineConfig({
   dbCredentials: {
     url:
       process.env.INGESTION_DATABASE_URL ||
-      'postgresql://postgres:mysecretpassword@localhost:5432/ingestion',
+      'postgresql://khush:khush123@localhost:5432/ingestion',
   },
 });

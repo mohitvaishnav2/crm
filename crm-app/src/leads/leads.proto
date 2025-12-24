@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package leads;
+
+service LeadsService {
+  rpc CreateFromIngestion (CreateLeadRequest) returns (CreateLeadResponse);
+}
+
+message CreateLeadRequest {
+  string idempotency_key = 1;
+  string name = 2;
+  string email = 3;
+  optional string phone = 4;
+  optional string message = 5;
+  string source = 6;
+  optional string campaign = 7;
+  optional string medium = 8;
+  optional string utm_source = 9;
+  optional string utm_medium = 10;
+  optional string utm_campaign = 11;
+  optional string utm_term = 12;
+  optional string utm_content = 13;
+  // Metadata is passed as JSON string
+  optional string metadata_json = 14;
+  optional string external_id = 15;
+  int32 ingestion_record_id = 16;
+}
+
+message CreateLeadResponse {
+  int32 id = 1;
+  string status = 2;
+  bool is_duplicate = 3;
+}

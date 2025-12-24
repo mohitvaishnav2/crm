@@ -13,7 +13,7 @@ export const DATABASE_CONNECTION = 'DATABASE_CONNECTION';
       useFactory: () => {
         const connectionString =
           process.env.DATABASE_URL ||
-          'postgresql://postgres:mysecretpassword@localhost:5433/crm';
+          'postgresql://khush:khush123@localhost:5432/crm';
         const client = postgres(connectionString);
         return drizzle(client, { schema });
       },

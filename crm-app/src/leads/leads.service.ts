@@ -42,32 +42,87 @@ export class LeadsService {
       }
     }
 
+    // Generate UHID (Unique Health ID) - format: UHID-YYYYMMDD-XXXXXX
+    const uhid = this.generateUHID();
+
+    // Compute name from firstName and lastName if not provided
+    const computedName =
+      createLeadDto.name ||
+      `${createLeadDto.firstName} ${createLeadDto.lastName}`.trim();
+
+    // Use contactNumber as phone if phone is not provided
+    const phone = createLeadDto.phone || createLeadDto.contactNumber;
+
     const [lead] = await this.db
       .insert(schema.leads)
       .values({
-        idempotencyKey,
-        name: createLeadDto.name,
+        ...(idempotencyKey && { idempotencyKey }),
+        ...(uhid && { uhid }),
+        // New fields
+        firstName: createLeadDto.firstName,
+        lastName: createLeadDto.lastName,
+        contactNumber: createLeadDto.contactNumber,
+        ...(createLeadDto.isWhatsAppSameAsContact !== undefined && { isWhatsAppSameAsContact: createLeadDto.isWhatsAppSameAsContact }),
+        ...(createLeadDto.alternatePhoneNumber && { alternatePhoneNumber: createLeadDto.alternatePhoneNumber }),
+        ...(createLeadDto.isAlternateWhatsApp !== undefined && { isAlternateWhatsApp: createLeadDto.isAlternateWhatsApp }),
+        ...(createLeadDto.gender && { gender: createLeadDto.gender }),
+        ...(createLeadDto.age !== undefined && { age: createLeadDto.age }),
+        ...(createLeadDto.dob && { dob: createLeadDto.dob }),
+        address: createLeadDto.address,
+        city: createLeadDto.city,
+        state: createLeadDto.state,
+        ...(createLeadDto.leadSource && { leadSource: createLeadDto.leadSource }),
+        ...(createLeadDto.referredBy && { referredBy: createLeadDto.referredBy }),
+        leadStage: createLeadDto.leadStage || 'prospect',
+        ...(createLeadDto.patientType && { patientType: createLeadDto.patientType }),
+        ...(createLeadDto.visitType && { visitType: createLeadDto.visitType }),
+        ...(createLeadDto.speciality && { speciality: createLeadDto.speciality }),
+        ...(createLeadDto.disease && { disease: createLeadDto.disease }),
+        ...(createLeadDto.category && { category: createLeadDto.category }),
+        ...(createLeadDto.notes && { notes: createLeadDto.notes }),
+        ...(createLeadDto.invitationCode && { invitationCode: createLeadDto.invitationCode }),
+        ...(createLeadDto.willingToFillLGF && { willingToFillLGF: createLeadDto.willingToFillLGF }),
+        ...(createLeadDto.tpa && { tpa: createLeadDto.tpa }),
+        ...(createLeadDto.documents && { documents: createLeadDto.documents }),
+        // Legacy fields
+        ...(computedName && { name: computedName }),
         email: createLeadDto.email,
-        phone: createLeadDto.phone,
-        message: createLeadDto.message,
-        source: createLeadDto.source,
-        campaign: createLeadDto.campaign,
-        medium: createLeadDto.medium,
-        utmSource: createLeadDto.utmSource,
-        utmMedium: createLeadDto.utmMedium,
-        utmCampaign: createLeadDto.utmCampaign,
-        utmTerm: createLeadDto.utmTerm,
-        utmContent: createLeadDto.utmContent,
-        metadata: createLeadDto.metadata,
+        ...(phone && { phone }),
+        ...(createLeadDto.message && { message: createLeadDto.message }),
+        ...(createLeadDto.source && { source: createLeadDto.source }),
+        ...(createLeadDto.campaign && { campaign: createLeadDto.campaign }),
+        ...(createLeadDto.medium && { medium: createLeadDto.medium }),
+        ...(createLeadDto.utmSource && { utmSource: createLeadDto.utmSource }),
+        ...(createLeadDto.utmMedium && { utmMedium: createLeadDto.utmMedium }),
+        ...(createLeadDto.utmCampaign && { utmCampaign: createLeadDto.utmCampaign }),
+        ...(createLeadDto.utmTerm && { utmTerm: createLeadDto.utmTerm }),
+        ...(createLeadDto.utmContent && { utmContent: createLeadDto.utmContent }),
+        ...(createLeadDto.metadata && { metadata: createLeadDto.metadata }),
         status: 'new',
       })
       .returning();
 
     this.logger.log(
-      `Created lead ${lead.id} from public API (source: ${lead.source})`,
+      `Created lead ${lead.id} (UHID: ${lead.uhid}) from public API (source: ${lead.source})`,
     );
 
     return lead;
+  }
+
+  // ===========================================================================
+  // UHID GENERATION
+  // ===========================================================================
+  // Generates a unique health ID in format: UHID-YYYYMMDD-XXXXXX
+  // Where XXXXXX is a random 6-digit number
+  // ===========================================================================
+  private generateUHID(): string {
+    const date = new Date();
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const random = Math.floor(100000 + Math.random() * 900000); // 6-digit random number
+
+    return `UHID-${year}${month}${day}-${random}`;
   }
 
   // ===========================================================================
@@ -116,34 +171,72 @@ export class LeadsService {
       // You could implement merge logic here instead
     }
 
+    // Generate UHID (Unique Health ID)
+    const uhid = this.generateUHID();
+
+    // Compute name from firstName and lastName if available
+    const computedName =
+      dto.name ||
+      (dto.firstName && dto.lastName
+        ? `${dto.firstName} ${dto.lastName}`.trim()
+        : dto.name);
+
     // ===========================================================================
     // CREATE NEW LEAD
     // ===========================================================================
     const [lead] = await this.db
       .insert(schema.leads)
       .values({
-        idempotencyKey: dto.idempotencyKey,
-        name: dto.name,
+        ...(dto.idempotencyKey && { idempotencyKey: dto.idempotencyKey }),
+        ...(uhid && { uhid }),
+        // New fields (if provided by ingestion)
+        ...(dto.firstName && { firstName: dto.firstName }),
+        ...(dto.lastName && { lastName: dto.lastName }),
+        ...(dto.contactNumber && { contactNumber: dto.contactNumber }),
+        ...(dto.isWhatsAppSameAsContact !== undefined && { isWhatsAppSameAsContact: dto.isWhatsAppSameAsContact }),
+        ...(dto.alternatePhoneNumber && { alternatePhoneNumber: dto.alternatePhoneNumber }),
+        ...(dto.isAlternateWhatsApp !== undefined && { isAlternateWhatsApp: dto.isAlternateWhatsApp }),
+        ...(dto.gender && { gender: dto.gender }),
+        ...(dto.age !== undefined && { age: dto.age }),
+        ...(dto.dob && { dob: dto.dob }),
+        ...(dto.address && { address: dto.address }),
+        ...(dto.city && { city: dto.city }),
+        ...(dto.state && { state: dto.state }),
+        ...(dto.leadSource && { leadSource: dto.leadSource }),
+        ...(dto.referredBy && { referredBy: dto.referredBy }),
+        ...(dto.leadStage && { leadStage: dto.leadStage }),
+        ...(dto.patientType && { patientType: dto.patientType }),
+        ...(dto.visitType && { visitType: dto.visitType }),
+        ...(dto.speciality && { speciality: dto.speciality }),
+        ...(dto.disease && { disease: dto.disease }),
+        ...(dto.category && { category: dto.category }),
+        ...(dto.notes && { notes: dto.notes }),
+        ...(dto.invitationCode && { invitationCode: dto.invitationCode }),
+        ...(dto.willingToFillLGF && { willingToFillLGF: dto.willingToFillLGF }),
+        ...(dto.tpa && { tpa: dto.tpa }),
+        ...(dto.documents && { documents: dto.documents }),
+        // Legacy fields
+        ...(computedName && { name: computedName }),
         email: dto.email,
-        phone: dto.phone,
-        message: dto.message,
+        ...(dto.phone && { phone: dto.phone }),
+        ...(dto.message && { message: dto.message }),
         source: dto.source,
-        campaign: dto.campaign,
-        medium: dto.medium,
-        utmSource: dto.utmSource,
-        utmMedium: dto.utmMedium,
-        utmCampaign: dto.utmCampaign,
-        utmTerm: dto.utmTerm,
-        utmContent: dto.utmContent,
-        metadata: dto.metadata,
-        externalId: dto.externalId,
+        ...(dto.campaign && { campaign: dto.campaign }),
+        ...(dto.medium && { medium: dto.medium }),
+        ...(dto.utmSource && { utmSource: dto.utmSource }),
+        ...(dto.utmMedium && { utmMedium: dto.utmMedium }),
+        ...(dto.utmCampaign && { utmCampaign: dto.utmCampaign }),
+        ...(dto.utmTerm && { utmTerm: dto.utmTerm }),
+        ...(dto.utmContent && { utmContent: dto.utmContent }),
+        ...(dto.metadata && { metadata: dto.metadata }),
+        ...(dto.externalId && { externalId: dto.externalId }),
         ingestionRecordId: dto.ingestionRecordId,
         status: 'new',
       })
       .returning();
 
     this.logger.log(
-      `Created lead ${lead.id} from ingestion (source: ${dto.source}, ingestion: ${dto.ingestionRecordId})`,
+      `Created lead ${lead.id} (UHID: ${lead.uhid}) from ingestion (source: ${dto.source}, ingestion: ${dto.ingestionRecordId})`,
     );
 
     return {

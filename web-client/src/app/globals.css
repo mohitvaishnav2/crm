@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  /* Colors */
+  --color-primary-blue: #3B82F6; /* blue-500 */
+  --color-primary-dark: #1D4ED8; /* blue-700 */
+  --color-light-blue: #EFF6FF; /* blue-50 */
+  
+  --color-bg-light: #F3F4F6; /* gray-100 */
+  --color-bg-white: #FFFFFF;
+  
+  --color-text-dark: #111827; /* gray-900 */
+  --color-text-light: #4B5563; /* gray-600 */
+  --color-text-grey: #9CA3AF; /* gray-400 */
+  
+  --color-border-grey: #E5E7EB; /* gray-200 */
+  --color-border-light: #F3F4F4;
+  
+  --color-success-green: #10B981; /* emerald-500 */
+  
+  /* Fonts */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  /* Spacing/Layout */
+  --spacing-sidebar: 18rem; /* 288px */
+}
+
+/* Base Styles */
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom Scrollbar for nicer tables */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}

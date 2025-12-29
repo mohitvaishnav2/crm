@@ -8,6 +8,8 @@ import {
   integer,
   index,
   uniqueIndex,
+  boolean,
+  date,
 } from 'drizzle-orm/pg-core';
 
 // =============================================================================
@@ -46,13 +48,73 @@ export const leads = pgTable(
     // ===========================================================================
     idempotencyKey: varchar('idempotency_key', { length: 255 }).unique(),
 
-    // Contact Information
-    name: varchar('name', { length: 255 }).notNull(),
+    // ===========================================================================
+    // PERSONAL INFORMATION
+    // ===========================================================================
+    // NOTE: Made nullable for backward compatibility with existing ingestion sources
+    // Validation should be enforced at the API/DTO level, not database level
+    // ===========================================================================
+    firstName: varchar('first_name', { length: 255 }),
+    lastName: varchar('last_name', { length: 255 }),
+    uhid: varchar('uhid', { length: 100 }).unique(), // Auto-generated unique health ID
     email: varchar('email', { length: 255 }).notNull(),
-    phone: varchar('phone', { length: 50 }),
+    address: text('address'),
+    city: varchar('city', { length: 100 }),
+    state: varchar('state', { length: 100 }),
+
+    // ===========================================================================
+    // CONTACT INFORMATION
+    // ===========================================================================
+    contactNumber: varchar('contact_number', { length: 20 }), // Min 10 digits
+    isWhatsAppSameAsContact: boolean('is_whatsapp_same_as_contact').default(false),
+    alternatePhoneNumber: varchar('alternate_phone_number', { length: 20 }),
+    isAlternateWhatsApp: boolean('is_alternate_whatsapp').default(false),
+
+    // ===========================================================================
+    // DEMOGRAPHIC INFORMATION
+    // ===========================================================================
+    gender: varchar('gender', { length: 20 }), // 'Male', 'Female', 'Other', 'NA'
+    age: integer('age'), // NA for organisation
+    dob: date('dob'), // Date of birth, NA for organisation
+
+    // ===========================================================================
+    // LEAD SOURCE & TRACKING
+    // ===========================================================================
+    leadSource: varchar('lead_source', { length: 100 }), // Consultant, GP's, Ambulance, PCR, etc.
+    referredBy: varchar('referred_by', { length: 255 }),
+    leadStage: varchar('lead_stage', { length: 50 }).default('prospect'), // prospect, qualified_lead, follow_up, feedback, unqualified_lead, converted, appointment_booked
+    
+    // ===========================================================================
+    // PATIENT INFORMATION
+    // ===========================================================================
+    patientType: varchar('patient_type', { length: 50 }), // 'OPD', 'IPD'
+    visitType: varchar('visit_type', { length: 50 }), // 'New Visit', 'Re-Visit', 'Patient details'
+    speciality: varchar('speciality', { length: 255 }), // 'INTERNAL MEDICINE & RHEUMATOLOGY', etc.
+    disease: varchar('disease', { length: 255 }),
+    category: varchar('category', { length: 100 }),
+
+    // ===========================================================================
+    // ADDITIONAL INFORMATION
+    // ===========================================================================
+    notes: text('notes'),
+    invitationCode: varchar('invitation_code', { length: 100 }),
+    willingToFillLGF: varchar('willing_to_fill_lgf', { length: 10 }), // 'Yes', 'No'
+    tpa: varchar('tpa', { length: 10 }), // 'Yes', 'No' (Third Party Administrator)
+
+    // ===========================================================================
+    // DOCUMENT UPLOADS
+    // ===========================================================================
+    // Store file paths or URLs as JSON array
+    documents: jsonb('documents'), // [{type: 'prescription'|'consultation_note'|'referral_letter', url: '...', uploadedAt: '...'}]
+
+    // ===========================================================================
+    // LEGACY FIELDS (for backward compatibility)
+    // ===========================================================================
+    name: varchar('name', { length: 255 }), // Computed from firstName + lastName
+    phone: varchar('phone', { length: 50 }), // Alias for contactNumber
     message: text('message'),
 
-    // Source Tracking
+    // Source Tracking (UTM & Campaign)
     source: varchar('source', { length: 100 }), // 'google_ads', 'facebook_ads', 'website', 'whatsapp'
     campaign: varchar('campaign', { length: 255 }),
     medium: varchar('medium', { length: 100 }),
@@ -86,12 +148,24 @@ export const leads = pgTable(
   (table) => [
     // Index for idempotency lookups
     uniqueIndex('idx_leads_idempotency').on(table.idempotencyKey),
+    // Index for UHID lookups
+    uniqueIndex('idx_leads_uhid').on(table.uhid),
     // Index for email-based deduplication
     index('idx_leads_email').on(table.email),
+    // Index for contact number lookups
+    index('idx_leads_contact_number').on(table.contactNumber),
     // Index for source analytics
     index('idx_leads_source').on(table.source),
+    // Index for lead source
+    index('idx_leads_lead_source').on(table.leadSource),
+    // Index for lead stage
+    index('idx_leads_lead_stage').on(table.leadStage),
     // Index for status filtering
     index('idx_leads_status').on(table.status),
+    // Index for city filtering
+    index('idx_leads_city').on(table.city),
+    // Index for state filtering
+    index('idx_leads_state').on(table.state),
   ],
 );
 

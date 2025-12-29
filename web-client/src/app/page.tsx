@@ -1,13 +1,14 @@
-import SmartViews from "./smart-views/page";
+'use client';
+
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function Home() {
-  return (
-    <main className="min-h-screen bg-gray-50 dark:bg-zinc-900 py-12">
-      <div className="container mx-auto px-4">
-        <h1 className="text-3xl font-bold text-center mb-10 dark:text-white">Hospital CRM</h1>
-        <SmartViews />
-      </div>
-    </main>
-  );
-}
+  const router = useRouter();
 
+  useEffect(() => {
+    router.push('/dashboard');
+  }, [router]);
+
+  return null;
+}

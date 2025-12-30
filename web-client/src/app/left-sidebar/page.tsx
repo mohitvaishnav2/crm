@@ -56,16 +56,19 @@ const ActivityIcon = ({ isActive }: { isActive?: boolean }) => (
 );
 
 const ChecklistIcon = ({ isActive }: { isActive?: boolean }) => (
-  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className={isActive ? "text-white" : "text-gray-600"}>
-    <path d="M6 10L8.5 12.5L14 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M3 5C3 4.44772 3.44772 4 4 4H16C16.5523 4 17 4.44772 17 5V15C17 15.5523 16.5523 16 16 16H4C3.44772 16 3 15.5523 3 15V5Z" stroke="currentColor" strokeWidth="1.5" />
-  </svg>
+  <img
+    src="/manage-tasks.svg"
+    alt="Manage Tasks"
+    className={`w-5 h-5 ${isActive ? 'brightness-0 invert' : ''}`}
+  />
 );
 
 const ListIcon = ({ isActive }: { isActive?: boolean }) => (
-  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className={isActive ? "text-white" : "text-gray-600"}>
-    <path d="M4 6H16M4 10H16M4 14H16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-  </svg>
+  <img
+    src="/manage-lists.svg"
+    alt="Manage Lists"
+    className={`w-5 h-5 ${isActive ? 'brightness-0 invert' : ''}`}
+  />
 );
 
 const ChevronLeftIcon = () => (
@@ -97,7 +100,7 @@ const NavItemComponent = ({ title, icon: Icon, isActive, onClick, isCollapsed }:
   <button
     onClick={onClick}
     className={`
-      w-full h-11 rounded-lg flex items-center ${isCollapsed ? 'justify-center px-2' : 'px-3.5'} mb-0.5 cursor-pointer transition-all duration-200 text-left group relative
+      w-full h-12 rounded-lg flex items-center ${isCollapsed ? 'justify-center px-3' : 'px-4'} mb-1.5 cursor-pointer transition-all duration-200 text-left group relative
       ${isActive
         ? 'bg-primary-blue text-white shadow-sm'
         : 'text-gray-700 hover:bg-blue-50 hover:text-primary-blue'
@@ -105,10 +108,10 @@ const NavItemComponent = ({ title, icon: Icon, isActive, onClick, isCollapsed }:
     `}
     title={isCollapsed ? title : undefined}
   >
-    <div className={`${isCollapsed ? '' : 'mr-3'} flex-shrink-0`}>
+    <div className={`${isCollapsed ? '' : 'mr-3.5'} flex-shrink-0`}>
       <Icon isActive={isActive} />
     </div>
-    {!isCollapsed && <span className={`text-[15px] ${isActive ? 'font-medium' : 'font-normal'}`}>{title}</span>}
+    {!isCollapsed && <span className={`text-[15px] whitespace-nowrap ${isActive ? 'font-semibold' : 'font-medium'}`}>{title}</span>}
 
     {/* Tooltip for collapsed state */}
     {isCollapsed && (
@@ -142,33 +145,35 @@ export default function LeftSidebar({ activeNav, onNavClick, isOpen, onClose }: 
       {/* Sidebar Content */}
       <aside className={`
         fixed lg:static inset-y-0 left-0 z-50
-        ${isCollapsed ? 'w-[80px]' : 'w-[220px]'} bg-white border-r border-gray-200 flex flex-col flex-shrink-0
+        ${isCollapsed ? 'w-[85px]' : 'w-[280px]'} bg-white border-r border-gray-200 flex flex-col flex-shrink-0
         transition-all duration-300 ease-in-out
         ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
       `}>
         {/* Header with Logo */}
-        <div className="h-[72px] border-b border-gray-200 flex items-center px-5 justify-between">
+        <div className="h-[76px] border-b border-gray-200 flex items-center px-6 justify-between">
           <div className={`flex items-center gap-2 ${isCollapsed ? 'justify-center w-full' : ''}`}>
-            {/* Logo */}
-            <img
-              src="/logo.svg"
-              alt="Logo"
-              className={`${isCollapsed ? 'w-10 h-10' : 'h-10'} object-contain`}
-            />
+            {/* Logo - only show when not collapsed */}
+            {!isCollapsed && (
+              <img
+                src="/logo.svg"
+                alt="Logo"
+                className="h-10 object-contain"
+              />
+            )}
           </div>
 
           {/* Desktop collapse button */}
           <button
             onClick={() => setIsCollapsed(!isCollapsed)}
-            className="hidden lg:flex p-1.5 hover:bg-gray-100 rounded-md transition-colors"
+            className="hidden lg:flex p-2 border border-primary-blue hover:bg-blue-50 hover:border-blue-600 rounded-md transition-all"
             title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {isCollapsed ? (
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className="stroke-current text-gray-600">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className="stroke-current text-primary-blue">
                 <path d="M7.5 15L12.5 10L7.5 5" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             ) : (
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className="stroke-current text-gray-600">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className="stroke-current text-primary-blue">
                 <path d="M12.5 15L7.5 10L12.5 5" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             )}
@@ -181,10 +186,10 @@ export default function LeftSidebar({ activeNav, onNavClick, isOpen, onClose }: 
         </div>
 
         {/* Navigation */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-5">
+        <div className="flex-1 overflow-y-auto p-4 space-y-6">
           {/* Dashboard Section */}
           <div>
-            {!isCollapsed && <div className="text-xs font-medium text-gray-500 mb-2 px-2">Dashboard</div>}
+            {!isCollapsed && <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3 px-2">Dashboard</div>}
             {NAV_ITEMS.filter(item => item.category === 'Dashboard').map(item => (
               <NavItemComponent
                 key={item.title}
@@ -198,8 +203,8 @@ export default function LeftSidebar({ activeNav, onNavClick, isOpen, onClose }: 
           </div>
 
           {/* Marketing Section */}
-          <div>
-            {!isCollapsed && <div className="text-xs font-medium text-gray-500 mb-2 px-2">Marketing</div>}
+          <div className="border-t border-gray-200 pt-6">
+            {!isCollapsed && <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3 px-2">Marketing</div>}
             {NAV_ITEMS.filter(item => item.category === 'Marketing').map(item => (
               <NavItemComponent
                 key={item.title}
@@ -213,8 +218,8 @@ export default function LeftSidebar({ activeNav, onNavClick, isOpen, onClose }: 
           </div>
 
           {/* Patients Section */}
-          <div>
-            {!isCollapsed && <div className="text-xs font-medium text-gray-500 mb-2 px-2">Patients</div>}
+          <div className="border-t border-gray-200 pt-6 pb-4">
+            {!isCollapsed && <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3 px-2">Patients</div>}
             {NAV_ITEMS.filter(item => item.category === 'Patients').map(item => (
               <NavItemComponent
                 key={item.title}

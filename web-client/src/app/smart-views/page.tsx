@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import LeftSidebar from '../left-sidebar/page';
 import Header from '../../components/Header';
+import AddPatientModal from '../../components/AddPatientModal';
 
 // --- Sample Data ---
 const SAMPLE_DATA = [
@@ -102,7 +103,7 @@ const UserIcon = () => (
 );
 
 // --- Components ---
-const WhatsAppCarousel = () => {
+const WhatsAppCarousel = ({ activeTab, onTabChange }: { activeTab: number; onTabChange: (index: number) => void }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
 
   return (
@@ -117,16 +118,29 @@ const WhatsAppCarousel = () => {
 
       <div className="flex gap-4 overflow-hidden">
         {WHATSAPP_MESSAGES.map((msg, idx) => (
-          <div key={idx} className="flex-1 min-w-[200px]">
+          <button
+            key={idx}
+            onClick={() => onTabChange(idx)}
+            className={`flex-1 min-w-[200px] text-left p-3 pb-2 rounded-t-lg transition-all relative ${activeTab === idx ? 'bg-white' : 'hover:bg-gray-100'
+              }`}
+          >
             <div className="flex items-center gap-2 mb-1">
               <UserIcon />
-              <span className="text-xs text-gray-600">{msg.title}</span>
+              <span className={`text-xs ${activeTab === idx ? 'text-blue-700 font-medium' : 'text-gray-600'}`}>
+                {msg.title}
+              </span>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-semibold text-blue-600">{msg.count}</span>
-              {msg.link && <a href="#" className="text-xs text-blue-600 hover:underline">{msg.link}</a>}
+              <span className={`text-2xl font-semibold ${activeTab === idx ? 'text-blue-600' : 'text-gray-700'}`}>
+                {msg.count}
+              </span>
+              {msg.link && <a href="#" className="text-xs text-blue-600 hover:underline" onClick={(e) => e.stopPropagation()}>{msg.link}</a>}
             </div>
-          </div>
+            {/* Bottom border for active tab */}
+            {activeTab === idx && (
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600"></div>
+            )}
+          </button>
         ))}
       </div>
 
@@ -147,6 +161,8 @@ export default function SmartViewsPage() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [rowsPerPage, setRowsPerPage] = useState(8);
+  const [activeTab, setActiveTab] = useState(0); // Track active WhatsApp tab
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const handleNavClick = (navTitle: string) => {
     setActiveNav(navTitle);
@@ -203,18 +219,24 @@ export default function SmartViewsPage() {
 
             {/* Action Buttons */}
             <div className="flex justify-end gap-3 mb-4">
-              <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors text-sm font-medium">
+              <button
+                onClick={() => setIsModalOpen(true)}
+                className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors text-sm font-medium"
+              >
                 <DownloadIcon />
                 Import Patients
               </button>
-              <button className="flex items-center justify-center w-10 h-10 bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm">
+              <button
+                onClick={() => setIsModalOpen(true)}
+                className="flex items-center justify-center w-10 h-10 bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
+              >
                 <PlusIcon />
               </button>
             </div>
 
             {/* WhatsApp Messages Carousel */}
             <div className="mb-5">
-              <WhatsAppCarousel />
+              <WhatsAppCarousel activeTab={activeTab} onTabChange={setActiveTab} />
             </div>
 
             {/* Filters */}
@@ -274,32 +296,52 @@ export default function SmartViewsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
-                    {SAMPLE_DATA.slice(0, rowsPerPage).map((row) => (
-                      <tr key={row.id} className="hover:bg-gray-50 transition-colors">
-                        <td className="px-4 py-3">
-                          <input
-                            type="checkbox"
-                            checked={selectedRows.includes(row.id)}
-                            onChange={() => toggleRowSelection(row.id)}
-                            className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                          />
-                        </td>
-                        <td className="px-4 py-3 text-sm text-gray-900">{row.patientName}</td>
-                        <td className="px-4 py-3 text-sm text-gray-600 max-w-md truncate">{row.notes}</td>
-                        <td className="px-4 py-3 text-sm text-gray-600">{row.activityDate}</td>
-                        <td className="px-4 py-3 text-sm text-gray-600">{row.owner}</td>
-                        <td className="px-4 py-3">
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-green-50 text-green-700">
-                            {row.status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <button className="p-1.5 hover:bg-gray-100 rounded transition-colors">
-                            <SettingsIcon />
-                          </button>
+                    {activeTab === 0 ? (
+                      // Show data only for first tab
+                      SAMPLE_DATA.slice(0, rowsPerPage).map((row) => (
+                        <tr key={row.id} className="hover:bg-gray-50 transition-colors">
+                          <td className="px-4 py-3">
+                            <input
+                              type="checkbox"
+                              checked={selectedRows.includes(row.id)}
+                              onChange={() => toggleRowSelection(row.id)}
+                              className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                            />
+                          </td>
+                          <td className="px-4 py-3 text-sm text-gray-900">{row.patientName}</td>
+                          <td className="px-4 py-3 text-sm text-gray-600 max-w-md truncate">{row.notes}</td>
+                          <td className="px-4 py-3 text-sm text-gray-600">{row.activityDate}</td>
+                          <td className="px-4 py-3 text-sm text-gray-600">{row.owner}</td>
+                          <td className="px-4 py-3">
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-green-50 text-green-700">
+                              {row.status}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <button className="p-1.5 hover:bg-gray-100 rounded transition-colors">
+                              <SettingsIcon />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      // Empty state for other tabs
+                      <tr>
+                        <td colSpan={7} className="px-4 py-12 text-center">
+                          <div className="flex flex-col items-center justify-center">
+                            <div className="text-gray-400 mb-2">
+                              <svg width="48" height="48" viewBox="0 0 48 48" fill="none" className="mx-auto">
+                                <path d="M40 16L24 28L8 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                <path d="M8 16V32C8 33.1046 8.89543 34 10 34H38C39.1046 34 40 33.1046 40 32V16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                <path d="M38 16L24 8L10 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
+                            </div>
+                            <p className="text-gray-500 font-medium">No data available</p>
+                            <p className="text-gray-400 text-sm mt-1">Data for {WHATSAPP_MESSAGES[activeTab].title} will appear here</p>
+                          </div>
                         </td>
                       </tr>
-                    ))}
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -335,6 +377,12 @@ export default function SmartViewsPage() {
             </div>
           </div>
         </main>
+
+        {/* Add New Patient Modal */}
+        <AddPatientModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+        />
       </div>
     </div>
   );

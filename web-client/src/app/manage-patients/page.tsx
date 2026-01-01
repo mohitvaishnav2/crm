@@ -71,6 +71,7 @@ export default function ManagePatientsPage() {
   const [owner, setOwner] = useState('Manish Kumar');
   const [dataRange, setDataRange] = useState('Last Activity');
   const [timeFilter, setTimeFilter] = useState('All Time');
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Simulated data - will be replaced with backend data
   const totalRecords = 80; // Temporary: simulating 80 records to test pagination
@@ -111,6 +112,10 @@ export default function ManagePatientsPage() {
     }
   };
 
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+  };
+
   return (
     <div className="flex h-screen bg-gray-50 font-sans overflow-hidden">
       <LeftSidebar
@@ -118,10 +123,11 @@ export default function ManagePatientsPage() {
         onNavClick={handleNavClick}
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
+        searchQuery={searchQuery}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
-        <Header onMenuClick={() => setIsSidebarOpen(true)} />
+        <Header onMenuClick={() => setIsSidebarOpen(true)} onSearch={handleSearch} />
 
         <main className="flex-1 overflow-y-auto px-6 py-5">
           <div className="max-w-[1600px]">

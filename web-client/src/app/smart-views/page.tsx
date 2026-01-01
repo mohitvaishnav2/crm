@@ -163,6 +163,7 @@ export default function SmartViewsPage() {
   const [rowsPerPage, setRowsPerPage] = useState(8);
   const [activeTab, setActiveTab] = useState(0); // Track active WhatsApp tab
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const handleNavClick = (navTitle: string) => {
     setActiveNav(navTitle);
@@ -190,6 +191,24 @@ export default function SmartViewsPage() {
     );
   };
 
+  // Filter table data based on search query
+  const filteredData = SAMPLE_DATA.filter(item => {
+    if (!searchQuery.trim()) return true;
+
+    const query = searchQuery.toLowerCase();
+    return (
+      item.patientName.toLowerCase().includes(query) ||
+      item.notes.toLowerCase().includes(query) ||
+      item.activityDate.toLowerCase().includes(query) ||
+      item.status.toLowerCase().includes(query) ||
+      (item.owner && item.owner.toLowerCase().includes(query))
+    );
+  });
+
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+  };
+
   return (
     <div className="flex h-screen bg-gray-50 font-sans overflow-hidden">
       <LeftSidebar
@@ -197,10 +216,11 @@ export default function SmartViewsPage() {
         onNavClick={handleNavClick}
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
+        searchQuery={searchQuery}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
-        <Header onMenuClick={() => setIsSidebarOpen(true)} />
+        <Header onMenuClick={() => setIsSidebarOpen(true)} onSearch={handleSearch} />
 
         <main className="flex-1 overflow-y-auto px-6 py-5">
           <div className="max-w-[1600px]">
@@ -297,33 +317,51 @@ export default function SmartViewsPage() {
                   </thead>
                   <tbody className="divide-y divide-gray-200">
                     {activeTab === 0 ? (
-                      // Show data only for first tab
-                      SAMPLE_DATA.slice(0, rowsPerPage).map((row) => (
-                        <tr key={row.id} className="hover:bg-gray-50 transition-colors">
-                          <td className="px-4 py-3">
-                            <input
-                              type="checkbox"
-                              checked={selectedRows.includes(row.id)}
-                              onChange={() => toggleRowSelection(row.id)}
-                              className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                            />
-                          </td>
-                          <td className="px-4 py-3 text-sm text-gray-900">{row.patientName}</td>
-                          <td className="px-4 py-3 text-sm text-gray-600 max-w-md truncate">{row.notes}</td>
-                          <td className="px-4 py-3 text-sm text-gray-600">{row.activityDate}</td>
-                          <td className="px-4 py-3 text-sm text-gray-600">{row.owner}</td>
-                          <td className="px-4 py-3">
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-green-50 text-green-700">
-                              {row.status}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3">
-                            <button className="p-1.5 hover:bg-gray-100 rounded transition-colors">
-                              <SettingsIcon />
-                            </button>
+                      filteredData.length > 0 ? (
+                        // Show filtered data for first tab
+                        filteredData.slice(0, rowsPerPage).map((row) => (
+                          <tr key={row.id} className="hover:bg-gray-50 transition-colors">
+                            <td className="px-4 py-3">
+                              <input
+                                type="checkbox"
+                                checked={selectedRows.includes(row.id)}
+                                onChange={() => toggleRowSelection(row.id)}
+                                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                              />
+                            </td>
+                            <td className="px-4 py-3 text-sm text-gray-900">{row.patientName}</td>
+                            <td className="px-4 py-3 text-sm text-gray-600 max-w-md truncate">{row.notes}</td>
+                            <td className="px-4 py-3 text-sm text-gray-600">{row.activityDate}</td>
+                            <td className="px-4 py-3 text-sm text-gray-600">{row.owner}</td>
+                            <td className="px-4 py-3">
+                              <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-green-50 text-green-700">
+                                {row.status}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3">
+                              <button className="p-1.5 hover:bg-gray-100 rounded transition-colors">
+                                <SettingsIcon />
+                              </button>
+                            </td>
+                          </tr>
+                        ))
+                      ) : (
+                        // No results found state
+                        <tr>
+                          <td colSpan={7} className="px-4 py-12 text-center">
+                            <div className="flex flex-col items-center justify-center">
+                              <div className="text-gray-400 mb-2">
+                                <svg width="48" height="48" viewBox="0 0 48 48" fill="none" className="mx-auto">
+                                  <path d="M21 36C29.2843 36 36 29.2843 36 21C36 12.7157 29.2843 6 21 6C12.7157 6 6 12.7157 6 21C6 29.2843 12.7157 36 21 36Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                  <path d="M42 42L32 32" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                              </div>
+                              <p className="text-gray-500 font-medium">No results found for "{searchQuery}"</p>
+                              <p className="text-gray-400 text-sm mt-1">Try adjusting your search terms</p>
+                            </div>
                           </td>
                         </tr>
-                      ))
+                      )
                     ) : (
                       // Empty state for other tabs
                       <tr>

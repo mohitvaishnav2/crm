@@ -57,6 +57,7 @@ export default function EmailCampaignsPage() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const handleNavClick = (navTitle: string) => {
     setActiveNav(navTitle);
@@ -77,6 +78,10 @@ export default function EmailCampaignsPage() {
     }
   };
 
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+  };
+
   return (
     <div className="flex h-screen bg-gray-50 font-sans overflow-hidden">
       <LeftSidebar
@@ -84,10 +89,11 @@ export default function EmailCampaignsPage() {
         onNavClick={handleNavClick}
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
+        searchQuery={searchQuery}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
-        <Header onMenuClick={() => setIsSidebarOpen(true)} />
+        <Header onMenuClick={() => setIsSidebarOpen(true)} onSearch={handleSearch} />
 
         <main className="flex-1 overflow-y-auto px-6 py-5">
           <div className="max-w-[1600px]">

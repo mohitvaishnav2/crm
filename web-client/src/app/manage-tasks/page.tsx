@@ -109,6 +109,7 @@ export default function ManageTasksPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const handleNavClick = (navTitle: string) => {
     setActiveNav(navTitle);
@@ -135,6 +136,26 @@ export default function ManageTasksPage() {
     );
   };
 
+  // Filter table data based on search query
+  const filteredTasks = SAMPLE_TASKS.filter(task => {
+    if (!searchQuery.trim()) return true;
+
+    const query = searchQuery.toLowerCase();
+    return (
+      task.taskId.toLowerCase().includes(query) ||
+      task.subject.toLowerCase().includes(query) ||
+      task.subjectTag.toLowerCase().includes(query) ||
+      task.status.toLowerCase().includes(query) ||
+      task.dueDate.toLowerCase().includes(query) ||
+      task.createdBy.toLowerCase().includes(query) ||
+      task.taskOwner.toLowerCase().includes(query)
+    );
+  });
+
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+  };
+
   return (
     <div className="flex h-screen bg-gray-50 font-sans overflow-hidden">
       <LeftSidebar
@@ -142,10 +163,11 @@ export default function ManageTasksPage() {
         onNavClick={handleNavClick}
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
+        searchQuery={searchQuery}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
-        <Header onMenuClick={() => setIsSidebarOpen(true)} />
+        <Header onMenuClick={() => setIsSidebarOpen(true)} onSearch={handleSearch} />
 
         <main className="flex-1 overflow-y-auto px-6 py-5">
           <div className="max-w-[1600px]">
@@ -281,42 +303,59 @@ export default function ManageTasksPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
-                    {SAMPLE_TASKS.map((task) => (
-                      <tr key={task.id} className="hover:bg-gray-50 transition-colors">
-                        <td className="px-4 py-3">
-                          <input
-                            type="checkbox"
-                            checked={selectedRows.includes(task.id)}
-                            onChange={() => toggleRowSelection(task.id)}
-                            className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                          />
-                        </td>
-                        <td className="px-4 py-3 text-sm text-gray-900">{task.taskId}</td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <div className={`w-1 h-8 rounded ${task.tagColor === 'blue' ? 'bg-blue-500' : 'bg-green-500'}`}></div>
-                            <div>
-                              <div className="text-sm text-gray-900">{task.subject}</div>
-                              <div className="text-xs text-gray-500">{task.subjectTag}</div>
+                    {filteredTasks.length > 0 ? (
+                      filteredTasks.map((task) => (
+                        <tr key={task.id} className="hover:bg-gray-50 transition-colors">
+                          <td className="px-4 py-3">
+                            <input
+                              type="checkbox"
+                              checked={selectedRows.includes(task.id)}
+                              onChange={() => toggleRowSelection(task.id)}
+                              className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                            />
+                          </td>
+                          <td className="px-4 py-3 text-sm text-gray-900">{task.taskId}</td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2">
+                              <div className={`w-1 h-8 rounded ${task.tagColor === 'blue' ? 'bg-blue-500' : 'bg-green-500'}`}></div>
+                              <div>
+                                <div className="text-sm text-gray-900">{task.subject}</div>
+                                <div className="text-xs text-gray-500">{task.subjectTag}</div>
+                              </div>
                             </div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-red-50 text-red-700">
+                              {task.status}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-sm text-gray-600">{task.dueDate}</td>
+                          <td className="px-4 py-3 text-sm text-gray-600">{task.reminder}</td>
+                          <td className="px-4 py-3 text-sm text-gray-600">{task.createdBy}</td>
+                          <td className="px-4 py-3 text-sm text-gray-600">{task.taskOwner}</td>
+                          <td className="px-4 py-3">
+                            <button className="p-1.5 hover:bg-gray-100 rounded transition-colors">
+                              <SettingsIcon />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={9} className="px-4 py-12 text-center">
+                          <div className="flex flex-col items-center justify-center">
+                            <div className="text-gray-400 mb-2">
+                              <svg width="48" height="48" viewBox="0 0 48 48" fill="none" className="mx-auto">
+                                <path d="M21 36C29.2843 36 36 29.2843 36 21C36 12.7157 29.2843 6 21 6C12.7157 6 6 12.7157 6 21C6 29.2843 12.7157 36 21 36Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                <path d="M42 42L32 32" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
+                            </div>
+                            <p className="text-gray-500 font-medium">No tasks found for "{searchQuery}"</p>
+                            <p className="text-gray-400 text-sm mt-1">Try adjusting your search terms</p>
                           </div>
                         </td>
-                        <td className="px-4 py-3">
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-red-50 text-red-700">
-                            {task.status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-sm text-gray-600">{task.dueDate}</td>
-                        <td className="px-4 py-3 text-sm text-gray-600">{task.reminder}</td>
-                        <td className="px-4 py-3 text-sm text-gray-600">{task.createdBy}</td>
-                        <td className="px-4 py-3 text-sm text-gray-600">{task.taskOwner}</td>
-                        <td className="px-4 py-3">
-                          <button className="p-1.5 hover:bg-gray-100 rounded transition-colors">
-                            <SettingsIcon />
-                          </button>
-                        </td>
                       </tr>
-                    ))}
+                    )}
                   </tbody>
                 </table>
               </div>

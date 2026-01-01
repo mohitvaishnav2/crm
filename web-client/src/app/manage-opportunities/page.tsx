@@ -9,6 +9,7 @@ export default function ManageOpportunitiesPage() {
   const router = useRouter();
   const [activeNav, setActiveNav] = useState('Manage Opportunities');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const handleNavClick = (navTitle: string) => {
     setActiveNav(navTitle);
@@ -29,6 +30,10 @@ export default function ManageOpportunitiesPage() {
     }
   };
 
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+  };
+
   return (
     <div className="flex h-screen bg-gray-50 font-sans overflow-hidden">
       <LeftSidebar
@@ -36,10 +41,11 @@ export default function ManageOpportunitiesPage() {
         onNavClick={handleNavClick}
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
+        searchQuery={searchQuery}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
-        <Header onMenuClick={() => setIsSidebarOpen(true)} />
+        <Header onMenuClick={() => setIsSidebarOpen(true)} onSearch={handleSearch} />
         <main className="flex-1 overflow-y-auto bg-white">
           {/* Content will be added here */}
         </main>

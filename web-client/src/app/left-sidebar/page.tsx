@@ -90,12 +90,13 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 // --- Components ---
-const NavItemComponent = ({ title, icon: Icon, isActive, onClick, isCollapsed }: {
+const NavItemComponent = ({ title, icon: Icon, isActive, onClick, isCollapsed, isHighlighted }: {
   title: string;
   icon: React.ComponentType<{ isActive?: boolean }>;
   isActive: boolean;
   onClick: () => void;
   isCollapsed?: boolean;
+  isHighlighted?: boolean;
 }) => (
   <button
     onClick={onClick}
@@ -103,7 +104,9 @@ const NavItemComponent = ({ title, icon: Icon, isActive, onClick, isCollapsed }:
       w-full h-12 rounded-lg flex items-center ${isCollapsed ? 'justify-center px-3' : 'px-4'} mb-1.5 cursor-pointer transition-all duration-200 text-left group relative
       ${isActive
         ? 'bg-primary-blue text-white shadow-sm'
-        : 'text-gray-700 hover:bg-blue-50 hover:text-primary-blue'
+        : isHighlighted
+          ? 'bg-blue-100 text-primary-blue ring-2 ring-blue-300'
+          : 'text-gray-700 hover:bg-blue-50 hover:text-primary-blue'
       }
     `}
     title={isCollapsed ? title : undefined}
@@ -127,10 +130,28 @@ interface LeftSidebarProps {
   onNavClick: (title: string) => void;
   isOpen: boolean;
   onClose: () => void;
+  searchQuery?: string;
 }
 
-export default function LeftSidebar({ activeNav, onNavClick, isOpen, onClose }: LeftSidebarProps) {
+export default function LeftSidebar({ activeNav, onNavClick, isOpen, onClose, searchQuery = '' }: LeftSidebarProps) {
   const [isCollapsed, setIsCollapsed] = React.useState(false);
+
+  // Filter navigation items based on search query
+  const filterItems = (items: NavItem[]) => {
+    if (!searchQuery.trim()) return items;
+
+    const query = searchQuery.toLowerCase();
+    return items.filter(item =>
+      item.title.toLowerCase().includes(query) ||
+      item.category.toLowerCase().includes(query)
+    );
+  };
+
+  const filteredDashboardItems = filterItems(NAV_ITEMS.filter(item => item.category === 'Dashboard'));
+  const filteredMarketingItems = filterItems(NAV_ITEMS.filter(item => item.category === 'Marketing'));
+  const filteredPatientsItems = filterItems(NAV_ITEMS.filter(item => item.category === 'Patients'));
+
+  const hasResults = filteredDashboardItems.length > 0 || filteredMarketingItems.length > 0 || filteredPatientsItems.length > 0;
 
   return (
     <>
@@ -187,50 +208,67 @@ export default function LeftSidebar({ activeNav, onNavClick, isOpen, onClose }: 
 
         {/* Navigation */}
         <div className="flex-1 overflow-y-auto p-4 space-y-6">
-          {/* Dashboard Section */}
-          <div>
-            {!isCollapsed && <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3 px-2">Dashboard</div>}
-            {NAV_ITEMS.filter(item => item.category === 'Dashboard').map(item => (
-              <NavItemComponent
-                key={item.title}
-                title={item.title}
-                icon={item.icon as React.ComponentType<{ isActive?: boolean }>}
-                isActive={activeNav === item.title}
-                onClick={() => onNavClick(item.title)}
-                isCollapsed={isCollapsed}
-              />
-            ))}
-          </div>
+          {!hasResults && searchQuery.trim() ? (
+            <div className="text-center py-8">
+              <p className="text-sm text-gray-500">No results found for "{searchQuery}"</p>
+            </div>
+          ) : (
+            <>
+              {/* Dashboard Section */}
+              {filteredDashboardItems.length > 0 && (
+                <div>
+                  {!isCollapsed && <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3 px-2">Dashboard</div>}
+                  {filteredDashboardItems.map(item => (
+                    <NavItemComponent
+                      key={item.title}
+                      title={item.title}
+                      icon={item.icon as React.ComponentType<{ isActive?: boolean }>}
+                      isActive={activeNav === item.title}
+                      onClick={() => onNavClick(item.title)}
+                      isCollapsed={isCollapsed}
+                      isHighlighted={!!searchQuery.trim()}
+                    />
+                  ))}
+                </div>
+              )}
 
-          {/* Marketing Section */}
-          <div className="border-t border-gray-200 pt-6">
-            {!isCollapsed && <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3 px-2">Marketing</div>}
-            {NAV_ITEMS.filter(item => item.category === 'Marketing').map(item => (
-              <NavItemComponent
-                key={item.title}
-                title={item.title}
-                icon={item.icon as React.ComponentType<{ isActive?: boolean }>}
-                isActive={activeNav === item.title}
-                onClick={() => onNavClick(item.title)}
-                isCollapsed={isCollapsed}
-              />
-            ))}
-          </div>
+              {/* Marketing Section */}
+              {filteredMarketingItems.length > 0 && (
+                <div className={filteredDashboardItems.length > 0 ? "border-t border-gray-200 pt-6" : ""}>
+                  {!isCollapsed && <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3 px-2">Marketing</div>}
+                  {filteredMarketingItems.map(item => (
+                    <NavItemComponent
+                      key={item.title}
+                      title={item.title}
+                      icon={item.icon as React.ComponentType<{ isActive?: boolean }>}
+                      isActive={activeNav === item.title}
+                      onClick={() => onNavClick(item.title)}
+                      isCollapsed={isCollapsed}
+                      isHighlighted={!!searchQuery.trim()}
+                    />
+                  ))}
+                </div>
+              )}
 
-          {/* Patients Section */}
-          <div className="border-t border-gray-200 pt-6 pb-4">
-            {!isCollapsed && <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3 px-2">Patients</div>}
-            {NAV_ITEMS.filter(item => item.category === 'Patients').map(item => (
-              <NavItemComponent
-                key={item.title}
-                title={item.title}
-                icon={item.icon as React.ComponentType<{ isActive?: boolean }>}
-                isActive={activeNav === item.title}
-                onClick={() => onNavClick(item.title)}
-                isCollapsed={isCollapsed}
-              />
-            ))}
-          </div>
+              {/* Patients Section */}
+              {filteredPatientsItems.length > 0 && (
+                <div className={(filteredDashboardItems.length > 0 || filteredMarketingItems.length > 0) ? "border-t border-gray-200 pt-6 pb-4" : "pb-4"}>
+                  {!isCollapsed && <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3 px-2">Patients</div>}
+                  {filteredPatientsItems.map(item => (
+                    <NavItemComponent
+                      key={item.title}
+                      title={item.title}
+                      icon={item.icon as React.ComponentType<{ isActive?: boolean }>}
+                      isActive={activeNav === item.title}
+                      onClick={() => onNavClick(item.title)}
+                      isCollapsed={isCollapsed}
+                      isHighlighted={!!searchQuery.trim()}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
         </div>
       </aside>
     </>

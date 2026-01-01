@@ -90,6 +90,7 @@ export default function ManageListsPage() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const handleNavClick = (navTitle: string) => {
     setActiveNav(navTitle);
@@ -110,6 +111,25 @@ export default function ManageListsPage() {
     }
   };
 
+  // Filter table data based on search query
+  const filteredLists = SAMPLE_LISTS.filter(list => {
+    if (!searchQuery.trim()) return true;
+
+    const query = searchQuery.toLowerCase();
+    return (
+      list.listName.toLowerCase().includes(query) ||
+      list.listType.toLowerCase().includes(query) ||
+      list.createdBy.toLowerCase().includes(query) ||
+      list.modifiedBy.toLowerCase().includes(query) ||
+      list.createdDate.toLowerCase().includes(query) ||
+      list.modifiedDate.toLowerCase().includes(query)
+    );
+  });
+
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+  };
+
   return (
     <div className="flex h-screen bg-gray-50 font-sans overflow-hidden">
       <LeftSidebar
@@ -117,10 +137,11 @@ export default function ManageListsPage() {
         onNavClick={handleNavClick}
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
+        searchQuery={searchQuery}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
-        <Header onMenuClick={() => setIsSidebarOpen(true)} />
+        <Header onMenuClick={() => setIsSidebarOpen(true)} onSearch={handleSearch} />
 
         <main className="flex-1 overflow-y-auto px-6 py-5">
           <div className="max-w-[1600px]">
@@ -222,41 +243,58 @@ export default function ManageListsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
-                    {SAMPLE_LISTS.map((list) => (
-                      <tr key={list.id} className="hover:bg-gray-50 transition-colors">
-                        <td className="px-4 py-3">
-                          <input
-                            type="checkbox"
-                            className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                          />
-                        </td>
-                        <td className="px-4 py-3">
-                          <a href="#" className="text-sm text-blue-600 hover:text-blue-700 font-medium">
-                            {list.listName}
-                          </a>
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm text-gray-900">{list.memberCount}</span>
-                            <RefreshIcon />
+                    {filteredLists.length > 0 ? (
+                      filteredLists.map((list) => (
+                        <tr key={list.id} className="hover:bg-gray-50 transition-colors">
+                          <td className="px-4 py-3">
+                            <input
+                              type="checkbox"
+                              className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                            />
+                          </td>
+                          <td className="px-4 py-3">
+                            <a href="#" className="text-sm text-blue-600 hover:text-blue-700 font-medium">
+                              {list.listName}
+                            </a>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm text-gray-900">{list.memberCount}</span>
+                              <RefreshIcon />
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-sm text-gray-600">{list.listType}</td>
+                          <td className="px-4 py-3">
+                            <div className="text-sm text-gray-900">{list.createdBy}</div>
+                            <div className="text-xs text-gray-500">{list.createdDate}</div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="text-sm text-gray-900">{list.modifiedBy}</div>
+                            <div className="text-xs text-gray-500">{list.modifiedDate}</div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <button className="p-1.5 hover:bg-gray-100 rounded transition-colors">
+                              <SettingsIcon />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={7} className="px-4 py-12 text-center">
+                          <div className="flex flex-col items-center justify-center">
+                            <div className="text-gray-400 mb-2">
+                              <svg width="48" height="48" viewBox="0 0 48 48" fill="none" className="mx-auto">
+                                <path d="M21 36C29.2843 36 36 29.2843 36 21C36 12.7157 29.2843 6 21 6C12.7157 6 6 12.7157 6 21C6 29.2843 12.7157 36 21 36Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                <path d="M42 42L32 32" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
+                            </div>
+                            <p className="text-gray-500 font-medium">No lists found for "{searchQuery}"</p>
+                            <p className="text-gray-400 text-sm mt-1">Try adjusting your search terms</p>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-sm text-gray-600">{list.listType}</td>
-                        <td className="px-4 py-3">
-                          <div className="text-sm text-gray-900">{list.createdBy}</div>
-                          <div className="text-xs text-gray-500">{list.createdDate}</div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="text-sm text-gray-900">{list.modifiedBy}</div>
-                          <div className="text-xs text-gray-500">{list.modifiedDate}</div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <button className="p-1.5 hover:bg-gray-100 rounded transition-colors">
-                            <SettingsIcon />
-                          </button>
-                        </td>
                       </tr>
-                    ))}
+                    )}
                   </tbody>
                 </table>
               </div>

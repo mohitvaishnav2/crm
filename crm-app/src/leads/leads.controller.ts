@@ -42,6 +42,14 @@ export class LeadsController {
     return this.leadsService.findAll();
   }
 
+  @Get('search')
+  search(@Query('q') query: string) {
+    if (!query) {
+      return [];
+    }
+    return this.leadsService.search(query);
+  }
+
   @Get('by-source')
   findBySource(@Query('source') source: string) {
     return this.leadsService.findBySource(source);

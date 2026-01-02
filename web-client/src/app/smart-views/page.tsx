@@ -6,6 +6,7 @@ import LeftSidebar from '../left-sidebar/page';
 import Header from '../../components/Header';
 import AddPatientModal from '../../components/AddPatientModal';
 import { api } from '../../lib/api';
+import { useDebounce } from '../../hooks/useDebounce';
 
 // --- Sample Data ---
 
@@ -163,15 +164,21 @@ export default function SmartViewsPage() {
   const [activeTab, setActiveTab] = useState(0); // Track active WhatsApp tab
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearchQuery = useDebounce(searchQuery, 400); // 400ms delay
   
   const [leads, setLeads] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
 
-  const fetchLeads = async () => {
+  const fetchLeads = async (query?: string) => {
       setIsLoading(true);
       try {
-          const data = await api.leads.getAll();
+          let data;
+          if (query && query.trim()) {
+            data = await api.leads.search(query);
+          } else {
+            data = await api.leads.getAll();
+          }
           setLeads(data);
           setLastUpdated(new Date());
       } catch (error) {
@@ -182,8 +189,8 @@ export default function SmartViewsPage() {
   };
 
   React.useEffect(() => {
-      fetchLeads();
-  }, []);
+      fetchLeads(debouncedSearchQuery);
+  }, [debouncedSearchQuery]);
 
   const handleNavClick = (navTitle: string) => {
     setActiveNav(navTitle);
@@ -212,26 +219,13 @@ export default function SmartViewsPage() {
   };
 
   // Filter table data based on search query
-  const filteredData = leads.filter(item => {
-    if (!searchQuery.trim()) return true;
-
-    // Use available fields from API or fallback
-    const patientName = item.name || (item.firstName + ' ' + item.lastName) || 'Unknown';
-    const notes = item.notes || '';
-    const status = item.status || item.leadStage || 'Received';
-    const owner = item.owner || '';
-    
-    const query = searchQuery.toLowerCase();
-    return (
-      patientName.toLowerCase().includes(query) ||
-      notes.toLowerCase().includes(query) ||
-      status.toLowerCase().includes(query) ||
-      owner.toLowerCase().includes(query)
-    );
-  });
+  // Since we are doing server-side search, we just use leads directly
+  // We can add client-side filters here if needed later (e.g. status filter)
+  const filteredData = leads;
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
+    fetchLeads(query);
   };
 
   // Format date helper
@@ -269,7 +263,7 @@ export default function SmartViewsPage() {
                 <span className="w-2 h-2 bg-green-500 rounded-full"></span>
                 <span className="text-gray-600">Last Updated: {lastUpdated.toLocaleTimeString()} |</span>
                 <button 
-                    onClick={fetchLeads}
+                    onClick={() => fetchLeads(searchQuery)}
                     className="text-blue-600 hover:underline font-medium"
                 >
                     Refresh
@@ -308,6 +302,8 @@ export default function SmartViewsPage() {
                   <input
                     type="text"
                     placeholder="Search Activities"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
                     className="bg-transparent border-none text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none w-full"
                   />
                   <SearchIcon />

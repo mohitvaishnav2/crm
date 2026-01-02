@@ -18,6 +18,11 @@ const LeadSourceEnum = z.enum([
   'Newspaper',
   'WhatsApp',
   'SMS',
+  // Frontend additions
+  'Website',
+  'Referral',
+  'Walk-in',
+  'Phone',
 ]);
 const LeadStageEnum = z.enum([
   'prospect',
@@ -27,8 +32,9 @@ const LeadStageEnum = z.enum([
   'unqualified_lead',
   'converted',
   'appointment_booked',
+  'Received', // Matches 'status' default in frontend if needed
 ]);
-const PatientTypeEnum = z.enum(['OPD', 'IPD']);
+const PatientTypeEnum = z.enum(['OPD', 'IPD', 'New', 'Returning', 'VIP']);
 const VisitTypeEnum = z.enum(['New Visit', 'Re-Visit', 'Patient details']);
 const YesNoEnum = z.enum(['Yes', 'No']);
 
@@ -49,7 +55,7 @@ export const CreateLeadSchema = z.object({
     .string()
     .min(10, 'Contact number must be at least 10 digits')
     .regex(/^\d+$/, 'Contact number must contain only digits'),
-  email: z.string().email('Invalid email address'),
+  email: z.string().email('Invalid email address').optional().or(z.literal('')),
   address: z.string().min(1, 'Address is required'),
   city: z.string().min(1, 'City is required'),
   state: z.string().min(1, 'State is required'),
@@ -60,9 +66,10 @@ export const CreateLeadSchema = z.object({
   isWhatsAppSameAsContact: z.boolean().optional().default(false),
   alternatePhoneNumber: z
     .string()
-    .min(10, 'Alternate phone number must be at least 10 digits')
-    .regex(/^\d+$/, 'Alternate phone number must contain only digits')
-    .optional(),
+    // .min(10, 'Alternate phone number must be at least 10 digits') // Relaxing this too just in case
+    // .regex(/^\d+$/, 'Alternate phone number must contain only digits')
+    .optional()
+    .or(z.literal('')),
   isAlternateWhatsApp: z.boolean().optional().default(false),
 
   // ============================================================================

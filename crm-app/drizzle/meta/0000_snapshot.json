@@ -1,12 +1,12 @@
 {
-  "id": "858f3e11-c9b6-4665-9f3f-d06826121198",
+  "id": "4d66fc02-72e0-42cb-83a8-3622fce7d70c",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.appointments": {
+    "crm.appointments": {
       "name": "appointments",
-      "schema": "",
+      "schema": "crm",
       "columns": {
         "id": {
           "name": "id",
@@ -81,9 +81,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.lead_activities": {
+    "crm.lead_activities": {
       "name": "lead_activities",
-      "schema": "",
+      "schema": "crm",
       "columns": {
         "id": {
           "name": "id",
@@ -137,9 +137,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.leads": {
+    "crm.leads": {
       "name": "leads",
-      "schema": "",
+      "schema": "crm",
       "columns": {
         "id": {
           "name": "id",
@@ -604,9 +604,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.users": {
+    "crm.users": {
       "name": "users",
-      "schema": "",
+      "schema": "crm",
       "columns": {
         "id": {
           "name": "id",
@@ -659,7 +659,9 @@
     }
   },
   "enums": {},
-  "schemas": {},
+  "schemas": {
+    "crm": "crm"
+  },
   "sequences": {},
   "roles": {},
   "policies": {},

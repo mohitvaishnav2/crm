@@ -7,7 +7,7 @@
 const getApiUrl = (): string => {
   // Server-side: use internal Docker network URL
   if (typeof window === 'undefined') {
-    return process.env.NEXT_PUBLIC_API_URL || 'http://crm-app:8080';
+    return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
   }
   
   // Client-side (browser): use external URL (localhost or production domain)
@@ -35,7 +35,25 @@ export async function apiRequest<T>(
     });
 
     if (!response.ok) {
-      throw new Error(`API Error: ${response.status} ${response.statusText}`);
+      let errorMessage = `API Error: ${response.status} ${response.statusText}`;
+      try {
+        const errorData = await response.json();
+        if (errorData) {
+            if (errorData.errors && Array.isArray(errorData.errors)) {
+                // Handle ZodValidationPipe format: { message: 'Validation failed', errors: [{ path: '...', message: '...' }] }
+                const detailedErrors = errorData.errors.map((err: any) => `${err.path}: ${err.message}`).join(', ');
+                errorMessage = `Validation failed: ${detailedErrors}`;
+            } else if (errorData.message) {
+                // Handle default NestJS format
+                errorMessage = Array.isArray(errorData.message)
+                    ? errorData.message.join(', ')
+                    : errorData.message;
+            }
+        }
+      } catch (e) {
+        // Ignore JSON parse error if response body is not JSON
+      }
+      throw new Error(errorMessage);
     }
 
     return await response.json();

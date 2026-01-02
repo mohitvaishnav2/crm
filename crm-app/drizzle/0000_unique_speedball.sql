@@ -1,4 +1,6 @@
-CREATE TABLE "appointments" (
+CREATE SCHEMA "crm";
+--> statement-breakpoint
+CREATE TABLE "crm"."appointments" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"lead_id" integer NOT NULL,
 	"user_id" integer,
@@ -11,7 +13,7 @@ CREATE TABLE "appointments" (
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "lead_activities" (
+CREATE TABLE "crm"."lead_activities" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"lead_id" integer NOT NULL,
 	"user_id" integer,
@@ -21,7 +23,7 @@ CREATE TABLE "lead_activities" (
 	"created_at" timestamp DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "leads" (
+CREATE TABLE "crm"."leads" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"idempotency_key" varchar(255),
 	"first_name" varchar(255),
@@ -73,7 +75,7 @@ CREATE TABLE "leads" (
 	CONSTRAINT "leads_uhid_unique" UNIQUE("uhid")
 );
 --> statement-breakpoint
-CREATE TABLE "users" (
+CREATE TABLE "crm"."users" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"name" varchar(255) NOT NULL,
 	"email" varchar(255) NOT NULL,
@@ -82,13 +84,13 @@ CREATE TABLE "users" (
 	CONSTRAINT "users_email_unique" UNIQUE("email")
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX "idx_leads_idempotency" ON "leads" USING btree ("idempotency_key");--> statement-breakpoint
-CREATE UNIQUE INDEX "idx_leads_uhid" ON "leads" USING btree ("uhid");--> statement-breakpoint
-CREATE INDEX "idx_leads_email" ON "leads" USING btree ("email");--> statement-breakpoint
-CREATE INDEX "idx_leads_contact_number" ON "leads" USING btree ("contact_number");--> statement-breakpoint
-CREATE INDEX "idx_leads_source" ON "leads" USING btree ("source");--> statement-breakpoint
-CREATE INDEX "idx_leads_lead_source" ON "leads" USING btree ("lead_source");--> statement-breakpoint
-CREATE INDEX "idx_leads_lead_stage" ON "leads" USING btree ("lead_stage");--> statement-breakpoint
-CREATE INDEX "idx_leads_status" ON "leads" USING btree ("status");--> statement-breakpoint
-CREATE INDEX "idx_leads_city" ON "leads" USING btree ("city");--> statement-breakpoint
-CREATE INDEX "idx_leads_state" ON "leads" USING btree ("state");
+CREATE UNIQUE INDEX "idx_leads_idempotency" ON "crm"."leads" USING btree ("idempotency_key");--> statement-breakpoint
+CREATE UNIQUE INDEX "idx_leads_uhid" ON "crm"."leads" USING btree ("uhid");--> statement-breakpoint
+CREATE INDEX "idx_leads_email" ON "crm"."leads" USING btree ("email");--> statement-breakpoint
+CREATE INDEX "idx_leads_contact_number" ON "crm"."leads" USING btree ("contact_number");--> statement-breakpoint
+CREATE INDEX "idx_leads_source" ON "crm"."leads" USING btree ("source");--> statement-breakpoint
+CREATE INDEX "idx_leads_lead_source" ON "crm"."leads" USING btree ("lead_source");--> statement-breakpoint
+CREATE INDEX "idx_leads_lead_stage" ON "crm"."leads" USING btree ("lead_stage");--> statement-breakpoint
+CREATE INDEX "idx_leads_status" ON "crm"."leads" USING btree ("status");--> statement-breakpoint
+CREATE INDEX "idx_leads_city" ON "crm"."leads" USING btree ("city");--> statement-breakpoint
+CREATE INDEX "idx_leads_state" ON "crm"."leads" USING btree ("state");

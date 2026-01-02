@@ -86,7 +86,7 @@ export class LeadsService {
         ...(createLeadDto.documents && { documents: createLeadDto.documents }),
         // Legacy fields
         ...(computedName && { name: computedName }),
-        email: createLeadDto.email,
+        email: createLeadDto.email || `no-email-${uuidv7()}@example.com`,
         ...(phone && { phone }),
         ...(createLeadDto.message && { message: createLeadDto.message }),
         ...(createLeadDto.source && { source: createLeadDto.source }),
@@ -98,7 +98,7 @@ export class LeadsService {
         ...(createLeadDto.utmTerm && { utmTerm: createLeadDto.utmTerm }),
         ...(createLeadDto.utmContent && { utmContent: createLeadDto.utmContent }),
         ...(createLeadDto.metadata && { metadata: createLeadDto.metadata }),
-        status: 'new',
+        // status: 'new', // Let database default handle this
       })
       .returning();
 

@@ -191,15 +191,19 @@ services:
     build:
       context: ./web-client
       dockerfile: Dockerfile
+      args:
+        # Build-time environment variables (baked into the build)
+        - NEXT_PUBLIC_API_URL=http://crm-app:8080
+        - NEXT_PUBLIC_EXTERNAL_API_URL=http://localhost:8080
     container_name: web-client
     restart: unless-stopped
     environment:
       NODE_ENV: production
       PORT: 3000
       HOSTNAME: 0.0.0.0
-      # Backend API configuration
+      # Backend API configuration (server-side requests within Docker network)
       NEXT_PUBLIC_API_URL: http://crm-app:8080
-      # For client-side requests (browser)
+      # For client-side requests (browser) - this should be accessible from host
       NEXT_PUBLIC_EXTERNAL_API_URL: http://localhost:8080
     ports:
       - '3000:3000'

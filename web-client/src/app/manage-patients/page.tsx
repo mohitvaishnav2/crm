@@ -6,6 +6,7 @@ import LeftSidebar from '../left-sidebar/page';
 import Header from '../../components/Header';
 import AddPatientModal from '../../components/AddPatientModal';
 import Dropdown from '../../components/Dropdown';
+import ImportPatientsModal from '../../components/ImportPatientsModal';
 
 // --- Icons ---
 const SearchIcon = () => (
@@ -66,6 +67,7 @@ export default function ManagePatientsPage() {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [patientStatus, setPatientStatus] = useState('Prospect');
   const [patientSource, setPatientSource] = useState('Inbound Phone Call');
   const [owner, setOwner] = useState('Manish Kumar');
@@ -167,7 +169,7 @@ export default function ManagePatientsPage() {
 
               {/* Import Patients */}
               <button
-                onClick={() => setIsModalOpen(true)}
+                onClick={() => setIsImportModalOpen(true)}
                 className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors text-sm font-medium bg-white"
               >
                 <DownloadIcon />
@@ -349,6 +351,17 @@ export default function ManagePatientsPage() {
         <AddPatientModal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
+        />
+
+        {/* Import Patients Modal */}
+        <ImportPatientsModal
+          isOpen={isImportModalOpen}
+          onClose={() => setIsImportModalOpen(false)}
+          onSuccess={() => {
+            setIsImportModalOpen(false);
+            // Ideally refresh list here
+            console.log('Refresh list');
+          }}
         />
       </div>
     </div>

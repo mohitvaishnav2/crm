@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, sql } from 'drizzle-orm';
 import { DATABASE_CONNECTION } from '../database/database.module';
 import * as schema from '../database/schema';
 import { CreateLeadDto } from './dto/create-lead.dto';
@@ -99,6 +99,7 @@ export class LeadsService {
         ...(createLeadDto.utmContent && { utmContent: createLeadDto.utmContent }),
         ...(createLeadDto.metadata && { metadata: createLeadDto.metadata }),
         // status: 'new', // Let database default handle this
+        searchVector: this.generateSearchVector(createLeadDto, uhid),
       })
       .returning();
 
@@ -317,10 +318,19 @@ export class LeadsService {
   }
 
   async update(id: number, updateLeadDto: UpdateLeadDto) {
+    const searchVector = sql`to_tsvector('english',
+      coalesce(${updateLeadDto.firstName ?? schema.leads.firstName}, '') || ' ' ||
+      coalesce(${updateLeadDto.lastName ?? schema.leads.lastName}, '') || ' ' ||
+      coalesce(${updateLeadDto.email ?? schema.leads.email}, '') || ' ' ||
+      coalesce(${updateLeadDto.contactNumber ?? schema.leads.contactNumber}, '') || ' ' ||
+      coalesce(${schema.leads.uhid}, '')
+    )`;
+
     const [lead] = await this.db
       .update(schema.leads)
       .set({
         ...updateLeadDto,
+        searchVector,
         updatedAt: new Date(),
       })
       .where(eq(schema.leads.id, id))
@@ -365,5 +375,66 @@ export class LeadsService {
       .returning();
 
     return lead;
+  }
+
+  // ===========================================================================
+  // SEARCH
+  // ===========================================================================
+  private generateSearchVector(dto: Partial<CreateLeadDto>, uhid?: string): any {
+    const parts = [
+      dto.firstName,
+      dto.lastName,
+      dto.email,
+      dto.contactNumber,
+      uhid,
+    ].filter(Boolean);
+    
+    const text = parts.join(' ');
+    return sql`to_tsvector('english', ${text})`;
+  }
+
+  async search(query: string) {
+    if (!query || !query.trim()) {
+        return [];
+    }
+
+    // Validation: Only run FTS if we have meaningful content
+    // This avoids "text-search query contains only stop words" notices
+    const isValidSearch = (q: string) => {
+        const stopWords = new Set(['the', 'is', 'of', 'and', 'or', 'a', 'in', 'to', 'for', 'on', 'at']);
+        const terms = q.toLowerCase().split(/\s+/).filter(t => t.length > 0);
+        
+        // Valid if at least one term is NOT a stop word and has length >= 2
+        // Or if it's a number (likely phone/id)
+        return terms.some(t => !stopWords.has(t) && (t.length >= 2 || /^\d+$/.test(t)));
+    };
+
+    if (!isValidSearch(query)) {
+        this.logger.debug(`Skipping FTS for non-meaningful query: "${query}"`);
+        return [];
+    }
+
+    // Advanced Search: Prefix matching + Hybrid ILIKE fallback
+    // 1. Prepare term for prefix search: "test user" -> "test:* & user:*"
+    const terms = query
+        .trim()
+        .replace(/[^\w\s@.-]/g, '')
+        .split(/\s+/)
+        .map(term => `${term}:*`)
+        .join(' & ');
+
+    return this.db
+      .select()
+      .from(schema.leads)
+      .where(sql`
+        (
+          ${schema.leads.searchVector} @@ to_tsquery('english', ${terms})
+          OR ${schema.leads.firstName} ILIKE ${'%' + query + '%'}
+          OR ${schema.leads.lastName} ILIKE ${'%' + query + '%'}
+          OR ${schema.leads.email} ILIKE ${'%' + query + '%'}
+          OR ${schema.leads.contactNumber} ILIKE ${'%' + query + '%'}
+        )
+      `)
+      .orderBy(desc(schema.leads.createdAt));
   }
 }

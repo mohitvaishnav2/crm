@@ -80,6 +80,9 @@ export const api = {
     getById: async (id: string) => {
       return apiRequest<any>(`/leads/${id}`);
     },
+    search: async (query: string) => {
+      return apiRequest<any[]>(`/leads/search?q=${encodeURIComponent(query)}`);
+    },
     create: async (data: any) => {
       return apiRequest<any>('/leads', {
         method: 'POST',

@@ -10,6 +10,7 @@ import {
   uniqueIndex,
   boolean,
   date,
+  customType,
 } from 'drizzle-orm/pg-core';
 
 export const crmSchema = pgSchema('crm');
@@ -143,6 +144,13 @@ export const leads = crmSchema.table(
     status: varchar('status', { length: 50 }).default('new').notNull(),
     assignedToId: integer('assigned_to_id'), // FK to users
 
+    // ===========================================================================
+    // SEARCH
+    // ===========================================================================
+    searchVector: customType<{ data: string }>({
+      dataType: () => 'tsvector',
+    })('search_vector'),
+
     // Timestamps
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
@@ -168,6 +176,8 @@ export const leads = crmSchema.table(
     index('idx_leads_city').on(table.city),
     // Index for state filtering
     index('idx_leads_state').on(table.state),
+    // Index for full text search
+    index('idx_leads_search_vector').using('gin', table.searchVector),
   ],
 );
 

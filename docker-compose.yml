@@ -37,33 +37,6 @@ services:
     networks:
       - crm-network
 
-  # =============================================================================
-  # INGESTION DATABASE (STAGING / BUFFER)
-  # =============================================================================
-  # High-throughput append-only database for incoming raw data.
-  # Optimized for fast writes - never blocks on CRM business logic.
-  # Data here is NOT the source of truth - it's a processing queue.
-  # Records are marked 'processed' after CRM Core confirms receipt.
-  # =============================================================================
-  postgres-ingestion:
-    image: postgres:latest
-    container_name: ingestion-postgres
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: ingestion
-    ports:
-      - '5433:5432'
-    volumes:
-      - postgres_ingestion_data:/var/lib/postgresql
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres']
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - crm-network
 
   # =============================================================================
   # MESSAGE QUEUE (OPTIONAL - FOR EVENT-DRIVEN PROCESSING)
@@ -140,6 +113,7 @@ services:
   # Exposes webhook endpoints on port 8000.
   # Worker component processes data and sends to CRM Core via gRPC.
   # =============================================================================
+
   ingestion-client:
     build:
       context: ./ingestion-client
@@ -150,13 +124,13 @@ services:
       NODE_ENV: production
       INGESTION_PORT: 8000
       # Ingestion database configuration
-      INGESTION_DATABASE_URL: postgresql://postgres:postgres@postgres-ingestion:5432/ingestion
-      DATABASE_URL: postgresql://postgres:postgres@postgres-ingestion:5432/ingestion
-      POSTGRES_HOST: postgres-ingestion
+      INGESTION_DATABASE_URL: postgresql://postgres:postgres@postgres-crm:5432/crm
+      DATABASE_URL: postgresql://postgres:postgres@postgres-crm:5432/crm
+      POSTGRES_HOST: postgres-crm
       POSTGRES_PORT: 5432
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: ingestion
+      POSTGRES_DB: crm
       # CRM Core gRPC connection
       CRM_GRPC_URL: crm-app:50051
       # CORS configuration
@@ -167,7 +141,7 @@ services:
     ports:
       - '8000:8000'
     depends_on:
-      postgres-ingestion:
+      postgres-crm:
         condition: service_healthy
       crm-app:
         condition: service_healthy
@@ -191,15 +165,19 @@ services:
     build:
       context: ./web-client
       dockerfile: Dockerfile
+      args:
+        # Build-time environment variables (baked into the build)
+        - NEXT_PUBLIC_API_URL=http://crm-app:8080
+        - NEXT_PUBLIC_EXTERNAL_API_URL=http://localhost:8080
     container_name: web-client
     restart: unless-stopped
     environment:
       NODE_ENV: production
       PORT: 3000
       HOSTNAME: 0.0.0.0
-      # Backend API configuration
+      # Backend API configuration (server-side requests within Docker network)
       NEXT_PUBLIC_API_URL: http://crm-app:8080
-      # For client-side requests (browser)
+      # For client-side requests (browser) - this should be accessible from host
       NEXT_PUBLIC_EXTERNAL_API_URL: http://localhost:8080
     ports:
       - '3000:3000'
@@ -235,7 +213,5 @@ networks:
 volumes:
   postgres_crm_data:
     name: crm_postgres_data
-  postgres_ingestion_data:
-    name: ingestion_postgres_data
   rabbitmq_data:
     name: crm_rabbitmq_data

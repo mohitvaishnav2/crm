@@ -5,16 +5,10 @@ import { useRouter } from 'next/navigation';
 import LeftSidebar from '../left-sidebar/page';
 import Header from '../../components/Header';
 import AddPatientModal from '../../components/AddPatientModal';
+import { api } from '../../lib/api';
 
 // --- Sample Data ---
-const SAMPLE_DATA = [
-  { id: 1, patientName: 'Nilay Dutta', notes: 'Received Image', activityDate: '12/22/2025 08:27 PM', owner: '', status: 'Received' },
-  { id: 2, patientName: 'Nilay Dutta', notes: 'ERADSSSS ASSASSIN\'S CREED ERADSSSS ASSASSIN\'S CREED', activityDate: '12/22/2025 08:27 PM', owner: '', status: 'Received' },
-  { id: 3, patientName: 'Nilay Dutta', notes: 'Received Image', activityDate: '12/22/2025 08:26 PM', owner: '', status: 'Received' },
-  { id: 4, patientName: 'Nitish Ydv', notes: 'Others', activityDate: '12/22/2025 05:15 PM', owner: '', status: 'Received' },
-  { id: 5, patientName: 'Ranvir Devi', notes: 'Me CRPF se hu hamara CAHT AYUSHMAN CARD to hamko acid reflex ki...', activityDate: '12/22/2025 05:14 PM', owner: '', status: 'Received' },
-  { id: 6, patientName: 'Nitish Ydv', notes: 'Hlo', activityDate: '12/22/2025 05:14 PM', owner: '', status: 'Received' },
-];
+
 
 const WHATSAPP_MESSAGES = [
   { title: 'Whatsapp Message 6 May 2025', count: '89,501', link: 'Details' },
@@ -155,6 +149,11 @@ const WhatsAppCarousel = ({ activeTab, onTabChange }: { activeTab: number; onTab
   );
 };
 
+// --- Icons ---
+// ... (icons remain same, so I will target imports and component body)
+
+// ...
+
 export default function SmartViewsPage() {
   const router = useRouter();
   const [activeNav, setActiveNav] = useState('Smart Views');
@@ -164,6 +163,27 @@ export default function SmartViewsPage() {
   const [activeTab, setActiveTab] = useState(0); // Track active WhatsApp tab
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  
+  const [leads, setLeads] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
+
+  const fetchLeads = async () => {
+      setIsLoading(true);
+      try {
+          const data = await api.leads.getAll();
+          setLeads(data);
+          setLastUpdated(new Date());
+      } catch (error) {
+          console.error('Failed to fetch leads:', error);
+      } finally {
+          setIsLoading(false);
+      }
+  };
+
+  React.useEffect(() => {
+      fetchLeads();
+  }, []);
 
   const handleNavClick = (navTitle: string) => {
     setActiveNav(navTitle);
@@ -192,21 +212,36 @@ export default function SmartViewsPage() {
   };
 
   // Filter table data based on search query
-  const filteredData = SAMPLE_DATA.filter(item => {
+  const filteredData = leads.filter(item => {
     if (!searchQuery.trim()) return true;
 
+    // Use available fields from API or fallback
+    const patientName = item.name || (item.firstName + ' ' + item.lastName) || 'Unknown';
+    const notes = item.notes || '';
+    const status = item.status || item.leadStage || 'Received';
+    const owner = item.owner || '';
+    
     const query = searchQuery.toLowerCase();
     return (
-      item.patientName.toLowerCase().includes(query) ||
-      item.notes.toLowerCase().includes(query) ||
-      item.activityDate.toLowerCase().includes(query) ||
-      item.status.toLowerCase().includes(query) ||
-      (item.owner && item.owner.toLowerCase().includes(query))
+      patientName.toLowerCase().includes(query) ||
+      notes.toLowerCase().includes(query) ||
+      status.toLowerCase().includes(query) ||
+      owner.toLowerCase().includes(query)
     );
   });
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
+  };
+
+  // Format date helper
+  const formatDate = (dateString: string) => {
+      if (!dateString) return '';
+      try {
+          return new Date(dateString).toLocaleString();
+      } catch (e) {
+          return dateString;
+      }
   };
 
   return (
@@ -232,8 +267,13 @@ export default function SmartViewsPage() {
               </div>
               <div className="flex items-center gap-2 text-sm">
                 <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                <span className="text-gray-600">Last Updated: Less than a minute ago |</span>
-                <button className="text-blue-600 hover:underline font-medium">Refresh</button>
+                <span className="text-gray-600">Last Updated: {lastUpdated.toLocaleTimeString()} |</span>
+                <button 
+                    onClick={fetchLeads}
+                    className="text-blue-600 hover:underline font-medium"
+                >
+                    Refresh
+                </button>
               </div>
             </div>
 
@@ -316,7 +356,11 @@ export default function SmartViewsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
-                    {activeTab === 0 ? (
+                    {isLoading ? (
+                       <tr>
+                          <td colSpan={7} className="px-4 py-12 text-center text-gray-500">Loading...</td>
+                       </tr>
+                    ) : activeTab === 0 ? (
                       filteredData.length > 0 ? (
                         // Show filtered data for first tab
                         filteredData.slice(0, rowsPerPage).map((row) => (
@@ -329,13 +373,15 @@ export default function SmartViewsPage() {
                                 className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                               />
                             </td>
-                            <td className="px-4 py-3 text-sm text-gray-900">{row.patientName}</td>
-                            <td className="px-4 py-3 text-sm text-gray-600 max-w-md truncate">{row.notes}</td>
-                            <td className="px-4 py-3 text-sm text-gray-600">{row.activityDate}</td>
-                            <td className="px-4 py-3 text-sm text-gray-600">{row.owner}</td>
+                            <td className="px-4 py-3 text-sm text-gray-900">
+                                {row.name || (row.firstName && row.lastName ? `${row.firstName} ${row.lastName}` : (row.firstName || row.lastName || 'Unknown'))}
+                            </td>
+                            <td className="px-4 py-3 text-sm text-gray-600 max-w-md truncate">{row.notes || '-'}</td>
+                            <td className="px-4 py-3 text-sm text-gray-600">{formatDate(row.createdAt || row.activityDate)}</td>
+                            <td className="px-4 py-3 text-sm text-gray-600">{row.owner || '-'}</td>
                             <td className="px-4 py-3">
                               <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-green-50 text-green-700">
-                                {row.status}
+                                {row.status || row.leadStage || 'Received'}
                               </span>
                             </td>
                             <td className="px-4 py-3">
@@ -401,7 +447,7 @@ export default function SmartViewsPage() {
                 </div>
 
                 <div className="flex items-center gap-4">
-                  <span className="text-sm text-gray-600">1-10 of 80</span>
+                  <span className="text-sm text-gray-600">1-{Math.min(rowsPerPage, filteredData.length)} of {filteredData.length}</span>
                   <div className="flex items-center gap-1">
                     <button className="p-1.5 hover:bg-gray-100 rounded transition-colors">
                       <ChevronLeftIcon />
@@ -420,6 +466,7 @@ export default function SmartViewsPage() {
         <AddPatientModal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
+          onSuccess={fetchLeads}
         />
       </div>
     </div>

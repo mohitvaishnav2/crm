@@ -1,5 +1,5 @@
 import {
-  pgTable,
+  pgSchema,
   serial,
   timestamp,
   varchar,
@@ -12,6 +12,8 @@ import {
   date,
 } from 'drizzle-orm/pg-core';
 
+export const crmSchema = pgSchema('crm');
+
 // =============================================================================
 // CRM DATABASE SCHEMA (SOURCE OF TRUTH)
 // =============================================================================
@@ -20,7 +22,7 @@ import {
 // =============================================================================
 
 // Users table - CRM users/agents
-export const users = pgTable('users', {
+export const users = crmSchema.table('users', {
   id: serial('id').primaryKey(),
   name: varchar('name', { length: 255 }).notNull(),
   email: varchar('email', { length: 255 }).notNull().unique(),
@@ -34,7 +36,7 @@ export const users = pgTable('users', {
 // Stores validated leads from all sources.
 // This is the canonical lead record after business logic validation.
 // =============================================================================
-export const leads = pgTable(
+export const leads = crmSchema.table(
   'leads',
   {
     id: serial('id').primaryKey(),
@@ -174,7 +176,7 @@ export const leads = pgTable(
 // =============================================================================
 // Tracks all activities on a lead (calls, emails, notes, status changes).
 // =============================================================================
-export const leadActivities = pgTable('lead_activities', {
+export const leadActivities = crmSchema.table('lead_activities', {
   id: serial('id').primaryKey(),
   leadId: integer('lead_id').notNull(), // FK to leads
   userId: integer('user_id'), // FK to users (who performed the action)
@@ -189,7 +191,7 @@ export const leadActivities = pgTable('lead_activities', {
 // =============================================================================
 // Scheduled appointments with leads.
 // =============================================================================
-export const appointments = pgTable('appointments', {
+export const appointments = crmSchema.table('appointments', {
   id: serial('id').primaryKey(),
   leadId: integer('lead_id').notNull(), // FK to leads
   userId: integer('user_id'), // FK to users (assigned agent)

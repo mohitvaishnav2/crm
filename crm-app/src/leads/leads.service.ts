@@ -86,7 +86,7 @@ export class LeadsService {
         ...(createLeadDto.documents && { documents: createLeadDto.documents }),
         // Legacy fields
         ...(computedName && { name: computedName }),
-        email: createLeadDto.email,
+        email: createLeadDto.email || `no-email-${uuidv7()}@example.com`,
         ...(phone && { phone }),
         ...(createLeadDto.message && { message: createLeadDto.message }),
         ...(createLeadDto.source && { source: createLeadDto.source }),
@@ -98,7 +98,7 @@ export class LeadsService {
         ...(createLeadDto.utmTerm && { utmTerm: createLeadDto.utmTerm }),
         ...(createLeadDto.utmContent && { utmContent: createLeadDto.utmContent }),
         ...(createLeadDto.metadata && { metadata: createLeadDto.metadata }),
-        status: 'new',
+        // status: 'new', // Let database default handle this
       })
       .returning();
 
@@ -107,6 +107,39 @@ export class LeadsService {
     );
 
     return lead;
+  }
+
+  // ===========================================================================
+  // BULK CREATE LEADS
+  // ===========================================================================
+  async createBulk(createLeadDtos: CreateLeadDto[]) {
+    this.logger.log(`Received bulk import request for ${createLeadDtos.length} leads`);
+    
+    const results = {
+      total: createLeadDtos.length,
+      success: 0,
+      failed: 0,
+      results: [] as any[],
+    };
+
+    // Process sequentially to be safe, or could use Promise.all for speed if DB handles it
+    for (const dto of createLeadDtos) {
+      try {
+        const lead = await this.create(dto);
+        results.success++;
+        results.results.push({ success: true, id: lead.id, email: lead.email });
+      } catch (error) {
+        this.logger.error(`Failed to import lead: ${error.message}`, error.stack);
+        results.failed++;
+        results.results.push({ 
+          success: false, 
+          error: error.message, 
+          data: { firstName: dto.firstName, lastName: dto.lastName, email: dto.email } 
+        });
+      }
+    }
+
+    return results;
   }
 
   // ===========================================================================

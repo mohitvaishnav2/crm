@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import Dropdown from './Dropdown';
+import {z} from 'zod'
+import { api } from '../lib/api';
 
 // --- Icons ---
 const CloseIcon = () => (
@@ -13,10 +15,10 @@ const CloseIcon = () => (
 interface AddPatientModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onSubmit?: (formData: any) => void;
+    onSuccess?: () => void;
 }
 
-export default function AddPatientModal({ isOpen, onClose, onSubmit }: AddPatientModalProps) {
+export default function AddPatientModal({ isOpen, onClose, onSuccess }: AddPatientModalProps) {
     const [currentStep, setCurrentStep] = useState(1);
     const [showSuccess, setShowSuccess] = useState(false);
 
@@ -55,10 +57,14 @@ export default function AddPatientModal({ isOpen, onClose, onSubmit }: AddPatien
     const [uploadedFile, setUploadedFile] = useState<File | null>(null);
     const [isDragging, setIsDragging] = useState(false);
 
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
     const handleClose = () => {
         setCurrentStep(1);
         setShowSuccess(false);
         setUploadedFile(null);
+        setError(null);
         setFormData({
             fullName: '',
             age: '',
@@ -88,36 +94,138 @@ export default function AddPatientModal({ isOpen, onClose, onSubmit }: AddPatien
         onClose();
     };
 
-    const handleSubmit = () => {
-        if (onSubmit) {
-            onSubmit(formData);
-        } else {
-            console.log('Form submitted:', formData);
+// Schema Definition
+const patientFormSchema = z.object({
+    fullName: z.string().min(1, "Full Name is required"),
+    age: z.coerce.number().optional().refine(val => !val || !isNaN(val), "Age must be a number"),
+    dateOfBirth: z.string().optional(),
+    gender: z.enum(['Male', 'Female', 'Other', '']).optional(),
+    relationshipStatus: z.string().optional(),
+    maritalStatus: z.string().optional(),
+    
+    mobile: z.string().min(10, "Mobile number must be at least 10 digits"),
+    alternateMobile: z.string().optional(),
+    mobileNumberSameAsPhone: z.string().optional(),
+    email: z.string().email("Invalid email address").optional().or(z.literal('')),
+    address: z.string().optional(),
+    province: z.string().optional(),
+    zipCode: z.string().optional(),
+    state: z.string().optional(),
+    city: z.string().optional(),
+    
+    uhid: z.string().optional(),
+    patientType: z.enum(['New', 'Returning', 'VIP', '']).optional(),
+    willingToFillUGF: z.string().optional(),
+    patientSource: z.enum(['Website', 'Referral', 'Walk-in', 'Phone', '']).optional(),
+    insurance: z.string().optional(),
+    promoVariantDocument: z.string().optional(),
+    
+    utmSource: z.string().optional(),
+    owner: z.string().optional(),
+    notes: z.string().optional(),
+}).transform((data) => {
+    // Transformers to match API Payload
+    const names = data.fullName.trim().split(' ');
+    const firstName = names[0] || 'Unknown';
+    const lastName = names.slice(1).join(' ') || '.';
+
+    const extraDetails = [
+        data.relationshipStatus ? `Relationship: ${data.relationshipStatus}` : '',
+        data.maritalStatus ? `Marital Status: ${data.maritalStatus}` : '',
+        data.province ? `Province: ${data.province}` : '',
+        data.zipCode ? `Zip Code: ${data.zipCode}` : '',
+        data.uhid ? `UHID: ${data.uhid}` : '',
+        data.willingToFillUGF ? `Willing to Fill UGF: ${data.willingToFillUGF}` : '',
+        data.insurance ? `Insurance: ${data.insurance}` : '',
+        data.owner ? `Owner: ${data.owner}` : '',
+        data.notes
+    ].filter(Boolean).join('\n');
+
+    return {
+        firstName,
+        lastName,
+        contactNumber: data.mobile,
+        email: data.email || undefined,
+        address: data.address || '',
+        city: data.city || '',
+        state: data.state || '',
+        country: 'India',
+        age: data.age,
+        dob: data.dateOfBirth || undefined,
+        gender: (data.gender === 'Other' || data.gender === 'Male' || data.gender === 'Female') ? data.gender : undefined,
+        alternatePhoneNumber: data.alternateMobile || undefined,
+        patientType: (data.patientType === 'New' || data.patientType === 'Returning' || data.patientType === 'VIP') ? data.patientType : undefined,
+        leadSource: (data.patientSource === 'Website' || data.patientSource === 'Referral' || data.patientSource === 'Walk-in' || data.patientSource === 'Phone') ? data.patientSource : undefined,
+        notes: extraDetails,
+        utmSource: data.utmSource,
+    };
+});
+
+    const calculateAge = (dob: string) => {
+        if (!dob) return '';
+        const birthDate = new Date(dob);
+        const today = new Date();
+        let age = today.getFullYear() - birthDate.getFullYear();
+        const m = today.getMonth() - birthDate.getMonth();
+        if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+            age--;
         }
-        // Show success modal instead of closing immediately
-        setShowSuccess(true);
+        return age.toString();
+    };
+
+    const handleDobChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const dob = e.target.value;
+        const age = calculateAge(dob);
+        setFormData(prev => ({ ...prev, dateOfBirth: dob, age: age }));
+    };
+
+    const handleSubmit = async () => {
+        setIsLoading(true);
+        setError(null);
+
+        try {
+            // Validation & Transformation
+            const result = patientFormSchema.safeParse(formData);
+
+            if (!result.success) {
+                // Formatting Zod errors
+                const errorMessages = result.error.issues.map(issue => `${issue.path.join('.')}: ${issue.message}`).join(', ');
+                throw new Error(`Validation Error: ${errorMessages}`);
+            }
+
+            const payload = result.data;
+
+            console.log('Submitting payload:', payload);
+            await api.leads.create(payload);
+            
+            setShowSuccess(true);
+        } catch (err: any) {
+            console.error('Error creating lead:', err);
+            setError(err.message || 'Failed to create patient record. Please check the inputs.');
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     if (!isOpen) return null;
 
     // Success Modal
     if (showSuccess) {
+        // ... (no changes to success modal)
         return (
             <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
                 <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8">
-                    <div className="flex flex-col items-center text-center">
-                        {/* Animated Checkmark Circle with Multiple Waves */}
-                        <div className="relative mb-6 w-32 h-32 flex items-center justify-center">
-                            {/* Multiple concentric wave rings */}
+                     <div className="flex flex-col items-center text-center">
+                        {/* Animated Checkmark Circle... */}
+                         <div className="relative mb-6 w-32 h-32 flex items-center justify-center">
+                             {/* ... concentric wave rings ... */}
                             <div className="absolute inset-0 rounded-full bg-blue-500/30 animate-ping" style={{ animationDuration: '2s' }}></div>
                             <div className="absolute inset-0 rounded-full bg-blue-500/25 animate-ping" style={{ animationDuration: '2.5s', animationDelay: '0.2s' }}></div>
                             <div className="absolute inset-2 rounded-full bg-blue-400/40 animate-pulse" style={{ animationDuration: '2s' }}></div>
                             <div className="absolute inset-4 rounded-full bg-blue-400/35 animate-pulse" style={{ animationDuration: '2.2s', animationDelay: '0.3s' }}></div>
                             <div className="absolute inset-6 rounded-full bg-blue-300/50 animate-pulse" style={{ animationDuration: '2.4s' }}></div>
 
-                            {/* Main circle */}
                             <div className="relative w-20 h-20 bg-gradient-to-br from-blue-400 via-blue-500 to-blue-600 rounded-full flex items-center justify-center shadow-2xl z-10">
-                                {/* Checkmark */}
                                 <svg width="40" height="40" viewBox="0 0 40 40" fill="none" className="text-white">
                                     <path
                                         d="M12 20L17 25L28 14"
@@ -136,25 +244,25 @@ export default function AddPatientModal({ isOpen, onClose, onSubmit }: AddPatien
                             </div>
                         </div>
 
-                        {/* Success Message */}
-                        <h3 className="text-2xl font-bold text-gray-900 mb-2">
+                         <h3 className="text-2xl font-bold text-gray-900 mb-2">
                             Patient has been added successfully!
                         </h3>
                         <p className="text-sm text-gray-500 mb-6">
                             Click continue to finish process
                         </p>
 
-                        {/* Continue Button */}
                         <button
-                            onClick={handleClose}
+                            onClick={() => {
+                                if (onSuccess) onSuccess();
+                                handleClose();
+                            }}
                             className="w-full px-6 py-3 bg-white border-2 border-blue-600 text-blue-600 rounded-lg hover:bg-blue-50 transition-colors font-medium"
                         >
                             Continue
                         </button>
                     </div>
                 </div>
-
-                <style jsx>{`
+                 <style jsx>{`
                     @keyframes dash {
                         to {
                             stroke-dashoffset: 0;
@@ -192,10 +300,10 @@ export default function AddPatientModal({ isOpen, onClose, onSubmit }: AddPatien
                     {/* Step Indicator */}
                     <div className="px-6 pt-6">
                         <div className="flex items-center justify-between mb-6">
-                            {[1, 2, 3, 4].map((step) => (
+                             {[1, 2, 3, 4].map((step) => (
                                 <React.Fragment key={step}>
                                     <div className="flex flex-col items-center">
-                                        <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium ${currentStep === step
+                                         <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium ${currentStep === step
                                             ? 'bg-blue-600 text-white'
                                             : currentStep > step
                                                 ? 'bg-blue-600 text-white'
@@ -249,7 +357,7 @@ export default function AddPatientModal({ isOpen, onClose, onSubmit }: AddPatien
                                         <input
                                             type="date"
                                             value={formData.dateOfBirth}
-                                            onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
+                                            onChange={handleDobChange}
                                             className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                                         />
                                     </div>
@@ -676,6 +784,11 @@ export default function AddPatientModal({ isOpen, onClose, onSubmit }: AddPatien
                                 {currentStep < 4 ? 'Continue' : 'Submit'}
                             </button>
                         </div>
+                        {error && (
+                            <div className="mt-4 p-3 bg-red-100 border border-red-200 text-red-700 rounded-lg text-sm">
+                                {error}
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>

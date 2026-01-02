@@ -5,8 +5,8 @@ export default defineConfig({
   out: './drizzle',
   dialect: 'postgresql',
   dbCredentials: {
-    url:
-      process.env.INGESTION_DATABASE_URL ||
-      'postgresql://khush:khush123@localhost:5432/ingestion',
+    url: process.env.DATABASE_URL ||
+    'postgresql://khush:khush123@localhost:5432/crm',
   },
+  schemaFilter: ['ingestion'],
 });

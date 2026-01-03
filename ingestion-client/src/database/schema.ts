@@ -1,5 +1,5 @@
 import {
-  pgTable,
+  pgSchema,
   serial,
   timestamp,
   varchar,
@@ -28,13 +28,17 @@ import {
 //    preserving audit trail and enabling fast sequential writes.
 // =============================================================================
 
+
+
+export const ingestionSchema = pgSchema('ingestion');
+
 /**
  * Ingestion Records Table
  *
  * Stores all incoming data from external sources before processing.
  * This is NOT a source of truth - just a processing queue.
  */
-export const ingestionRecords = pgTable(
+export const ingestionRecords = ingestionSchema.table(
   'ingestion_records',
   {
     id: serial('id').primaryKey(),

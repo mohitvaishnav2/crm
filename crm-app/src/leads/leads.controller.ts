@@ -32,9 +32,22 @@ export class LeadsController {
     return this.leadsService.create(createLeadDto, idempotencyKey);
   }
 
+  @Post('bulk')
+  createBulk(@Body() createLeadDtos: CreateLeadDto[]) {
+    return this.leadsService.createBulk(createLeadDtos);
+  }
+
   @Get()
   findAll() {
     return this.leadsService.findAll();
+  }
+
+  @Get('search')
+  search(@Query('q') query: string) {
+    if (!query) {
+      return [];
+    }
+    return this.leadsService.search(query);
   }
 
   @Get('by-source')

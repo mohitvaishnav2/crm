@@ -5,8 +5,22 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1766578214342,
-      "tag": "0000_pale_secret_warriors",
+      "when": 1767004230168,
+      "tag": "0000_solid_praxagora",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1767338135703,
+      "tag": "0001_chubby_nitro",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1767348495281,
+      "tag": "0002_lowly_caretaker",
       "breakpoints": true
     }
   ]

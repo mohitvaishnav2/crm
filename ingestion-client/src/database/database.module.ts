@@ -8,8 +8,8 @@ export const INGESTION_DB_CONNECTION = 'INGESTION_DB_CONNECTION';
 // =============================================================================
 // INGESTION DATABASE MODULE
 // =============================================================================
-// Connects to the INGESTION database (separate from the CRM database).
-// Both databases are on the same PostgreSQL instance but different databases.
+// Connects to the CRM database (Ingestion schema).
+// Both databases are on the same PostgreSQL instance and same database.
 // =============================================================================
 
 @Global()
@@ -20,7 +20,7 @@ export const INGESTION_DB_CONNECTION = 'INGESTION_DB_CONNECTION';
       useFactory: () => {
         const connectionString =
           process.env.INGESTION_DATABASE_URL ||
-          'postgresql://postgres:postgres@localhost:5432/ingestion';
+          'postgresql://postgres:postgres@localhost:5432/crm';
 
         // Configure for high-throughput writes
         const client = postgres(connectionString, {

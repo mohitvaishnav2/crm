@@ -1,6 +1,13 @@
+# =============================================================================
 # Docker Compose configuration for CRM system
-# Note: version is no longer required in Docker Compose V2+
-# The Compose Specification is versioned separately from Docker Compose
+# =============================================================================
+# This orchestrates the entire CRM microservices architecture:
+# - CRM Core (Backend API + gRPC)
+# - Ingestion Service (Data ingestion API + Worker)
+# - Web Client (Next.js Frontend)
+# - PostgreSQL databases (CRM + Ingestion)
+# - RabbitMQ (Message queue)
+# =============================================================================
 
 services:
   # =============================================================================
@@ -21,38 +28,15 @@ services:
     ports:
       - '5432:5432'
     volumes:
-      - postgres_crm_data:/var/lib/postgresql/data
+      - postgres_crm_data:/var/lib/postgresql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U postgres']
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - crm-network
 
-  # =============================================================================
-  # INGESTION DATABASE (STAGING / BUFFER)
-  # =============================================================================
-  # High-throughput append-only database for incoming raw data.
-  # Optimized for fast writes - never blocks on CRM business logic.
-  # Data here is NOT the source of truth - it's a processing queue.
-  # Records are marked 'processed' after CRM Core confirms receipt.
-  # =============================================================================
-  postgres-ingestion:
-    image: postgres:latest
-    container_name: ingestion-postgres
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: ingestion
-    ports:
-      - '5433:5432'
-    volumes:
-      - postgres_ingestion_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres']
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
   # =============================================================================
   # MESSAGE QUEUE (OPTIONAL - FOR EVENT-DRIVEN PROCESSING)
@@ -77,8 +61,157 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - crm-network
 
+  # =============================================================================
+  # CRM CORE SERVICE (BACKEND)
+  # =============================================================================
+  # NestJS backend service that manages all CRM business logic.
+  # Exposes REST API on port 8080 and gRPC on port 50051.
+  # This is the source of truth for all business entities.
+  # =============================================================================
+  crm-app:
+    build:
+      context: ./crm-app
+      dockerfile: Dockerfile
+    container_name: crm-app
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      # Database configuration
+      DATABASE_URL: postgresql://postgres:postgres@postgres-crm:5432/crm
+      POSTGRES_HOST: postgres-crm
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: crm
+      # CORS configuration
+      ALLOWED_ORIGINS: http://localhost:3000,http://web-client:3000
+      # gRPC configuration
+      GRPC_URL: 0.0.0.0:50051
+    ports:
+      - '8080:8080'
+      - '50051:50051'
+    depends_on:
+      postgres-crm:
+        condition: service_healthy
+    networks:
+      - crm-network
+    healthcheck:
+      test: ['CMD-SHELL', 'wget --no-verbose --tries=1 --spider http://localhost:8080/health || exit 1']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # =============================================================================
+  # INGESTION SERVICE (DATA INGESTION + WORKER)
+  # =============================================================================
+  # NestJS service for high-throughput data ingestion.
+  # Exposes webhook endpoints on port 8000.
+  # Worker component processes data and sends to CRM Core via gRPC.
+  # =============================================================================
+
+  ingestion-client:
+    build:
+      context: ./ingestion-client
+      dockerfile: Dockerfile
+    container_name: ingestion-client
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      INGESTION_PORT: 8000
+      # Ingestion database configuration
+      INGESTION_DATABASE_URL: postgresql://postgres:postgres@postgres-crm:5432/crm
+      DATABASE_URL: postgresql://postgres:postgres@postgres-crm:5432/crm
+      POSTGRES_HOST: postgres-crm
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: crm
+      # CRM Core gRPC connection
+      CRM_GRPC_URL: crm-app:50051
+      # CORS configuration
+      ALLOWED_ORIGINS: '*'
+      # Worker configuration
+      WORKER_POLL_INTERVAL: 5000
+      WORKER_BATCH_SIZE: 100
+    ports:
+      - '8000:8000'
+    depends_on:
+      postgres-crm:
+        condition: service_healthy
+      crm-app:
+        condition: service_healthy
+    networks:
+      - crm-network
+    healthcheck:
+      test: ['CMD-SHELL', 'wget --no-verbose --tries=1 --spider http://localhost:8000/health || exit 1']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # =============================================================================
+  # WEB CLIENT (FRONTEND)
+  # =============================================================================
+  # Next.js frontend application for CRM management.
+  # Communicates with CRM Core API on port 8080.
+  # Exposed on port 3000 for user access.
+  # =============================================================================
+  web-client:
+    build:
+      context: ./web-client
+      dockerfile: Dockerfile
+      args:
+        # Build-time environment variables (baked into the build)
+        - NEXT_PUBLIC_API_URL=http://crm-app:8080
+        - NEXT_PUBLIC_EXTERNAL_API_URL=http://localhost:8080
+    container_name: web-client
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      # Backend API configuration (server-side requests within Docker network)
+      NEXT_PUBLIC_API_URL: http://crm-app:8080
+      # For client-side requests (browser) - this should be accessible from host
+      NEXT_PUBLIC_EXTERNAL_API_URL: http://localhost:8080
+    ports:
+      - '3000:3000'
+    depends_on:
+      crm-app:
+        condition: service_healthy
+    networks:
+      - crm-network
+    healthcheck:
+      test: ['CMD-SHELL', 'wget --no-verbose --tries=1 --spider http://localhost:3000 || exit 1']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+# =============================================================================
+# NETWORKS
+# =============================================================================
+# All services communicate over the crm-network bridge network.
+# This enables service-to-service communication using container names as hostnames.
+# =============================================================================
+networks:
+  crm-network:
+    driver: bridge
+    name: crm-network
+
+# =============================================================================
+# VOLUMES
+# =============================================================================
+# Persistent storage for databases and message queue.
+# Data survives container restarts and removals.
+# =============================================================================
 volumes:
   postgres_crm_data:
-  postgres_ingestion_data:
+    name: crm_postgres_data
   rabbitmq_data:
+    name: crm_rabbitmq_data

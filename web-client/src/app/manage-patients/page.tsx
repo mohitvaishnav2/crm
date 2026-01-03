@@ -193,9 +193,27 @@ export default function ManagePatientsPage() {
                   <span className="text-sm text-gray-600">Patient Status:</span>
                   <Dropdown
                     options={[
+                      { value: 'All', label: 'All' },
                       { value: 'Prospect', label: 'Prospect' },
-                      { value: 'Active', label: 'Active' },
-                      { value: 'Inactive', label: 'Inactive' }
+                      { value: 'Interested', label: 'Interested' },
+                      { value: 'Qualified lead', label: 'Qualified lead' },
+                      { value: 'Follow Up', label: 'Follow Up' },
+                      { value: 'Call Back', label: 'Call Back' },
+                      { value: 'Appointment', label: 'Appointment' },
+                      { value: 'Confirmed', label: 'Confirmed' },
+                      { value: 'Appointment Reschedule', label: 'Appointment Reschedule' },
+                      { value: 'Attended', label: 'Attended' },
+                      { value: 'Medication', label: 'Medication' },
+                      { value: 'Inbound', label: 'Inbound' },
+                      { value: 'Homecare', label: 'Homecare' },
+                      { value: 'On Site Visit', label: 'On Site Visit' },
+                      { value: 'RMO', label: 'RMO' },
+                      { value: 'Recapture', label: 'Recapture' },
+                      { value: 'Post OPD - Investigation', label: 'Post OPD - Investigation' },
+                      { value: 'Post OPD - Medication', label: 'Post OPD - Medication' },
+                      { value: 'Post OPD - Admission', label: 'Post OPD - Admission' },
+                      { value: 'Suggested', label: 'Suggested' },
+                      { value: 'Post OPD - Admitted', label: 'Post OPD - Admitted' }
                     ]}
                     value={patientStatus}
                     onChange={setPatientStatus}

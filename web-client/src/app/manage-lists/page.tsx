@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import LeftSidebar from '../left-sidebar/page';
 import Header from '../../components/Header';
 import AddPatientModal from '../../components/AddPatientModal';
+import Dropdown from '../../components/Dropdown';
 
 // --- Sample Data ---
 const SAMPLE_LISTS = [
@@ -91,6 +92,8 @@ export default function ManageListsPage() {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isCreateListOpen, setIsCreateListOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('Pending and Overdue');
 
   const handleNavClick = (navTitle: string) => {
     setActiveNav(navTitle);
@@ -152,16 +155,67 @@ export default function ManageListsPage() {
                 <InfoIcon />
               </div>
               <div className="flex items-center gap-3">
-                <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors text-sm font-medium bg-white">
-                  <DownloadIcon />
-                  Import Patients
-                </button>
-                <button
-                  onClick={() => setIsModalOpen(true)}
-                  className="flex items-center justify-center w-10 h-10 bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
-                >
-                  <PlusIcon />
-                </button>
+                {/* Create List Dropdown */}
+                <div className="relative">
+                  <button
+                    onClick={() => setIsCreateListOpen(!isCreateListOpen)}
+                    className="flex items-center justify-center w-10 h-10 bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
+                  >
+                    <div className={`transition-transform duration-300 ${isCreateListOpen ? 'rotate-45' : ''}`}>
+                      <PlusIcon />
+                    </div>
+                  </button>
+
+                  {isCreateListOpen && (
+                    <>
+                      {/* Backdrop */}
+                      <div
+                        className="fixed inset-0 z-10"
+                        onClick={() => setIsCreateListOpen(false)}
+                      />
+
+                      {/* Dropdown Menu */}
+                      <div className="absolute right-0 mt-2 w-64 bg-white border border-gray-200 rounded-lg shadow-lg z-20 p-3">
+                        <button
+                          onClick={() => {
+                            console.log('Create New List clicked');
+                            setIsCreateListOpen(false);
+                          }}
+                          className="w-full px-4 py-2.5 text-left text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-600 hover:text-white border border-blue-200 hover:border-blue-600 rounded-lg transition-all flex items-center gap-2 mb-2"
+                        >
+                          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className="stroke-current">
+                            <path d="M10 4V16M4 10H16" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                          Create New List
+                        </button>
+                        <button
+                          onClick={() => {
+                            console.log('Create Refreshable List clicked');
+                            setIsCreateListOpen(false);
+                          }}
+                          className="w-full px-4 py-2.5 text-left text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-600 hover:text-white border border-blue-200 hover:border-blue-600 rounded-lg transition-all flex items-center gap-2 mb-2"
+                        >
+                          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className="stroke-current">
+                            <path d="M10 4V16M4 10H16" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                          Create Refreshable List
+                        </button>
+                        <button
+                          onClick={() => {
+                            console.log('Create Empty List clicked');
+                            setIsCreateListOpen(false);
+                          }}
+                          className="w-full px-4 py-2.5 text-left text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-600 hover:text-white border border-blue-200 hover:border-blue-600 rounded-lg transition-all flex items-center gap-2"
+                        >
+                          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className="stroke-current">
+                            <path d="M10 4V16M4 10H16" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                          Create Empty List
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -186,10 +240,20 @@ export default function ManageListsPage() {
               </button>
 
               {/* Actions Dropdown */}
-              <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors text-sm font-medium bg-white">
-                Actions
-                <ChevronDownIcon />
-              </button>
+              <Dropdown
+                options={[
+                  { value: 'All Statuses', label: 'All Statuses' },
+                  { value: 'Pending', label: 'Pending' },
+                  { value: 'Overdue', label: 'Overdue' },
+                  { value: 'Pending and Overdue', label: 'Pending and Overdue' },
+                  { value: 'Completed', label: 'Completed' },
+                  { value: 'Cancelled', label: 'Cancelled' }
+                ]}
+                value={statusFilter}
+                onChange={setStatusFilter}
+                placeholder="Select Status"
+                className="min-w-[200px]"
+              />
             </div>
 
             {/* Filters */}

@@ -165,31 +165,31 @@ export default function SmartViewsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearchQuery = useDebounce(searchQuery, 400); // 400ms delay
-  
+
   const [leads, setLeads] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
 
   const fetchLeads = async (query?: string) => {
-      setIsLoading(true);
-      try {
-          let data;
-          if (query && query.trim()) {
-            data = await api.leads.search(query);
-          } else {
-            data = await api.leads.getAll();
-          }
-          setLeads(data);
-          setLastUpdated(new Date());
-      } catch (error) {
-          console.error('Failed to fetch leads:', error);
-      } finally {
-          setIsLoading(false);
+    setIsLoading(true);
+    try {
+      let data;
+      if (query && query.trim()) {
+        data = await api.leads.search(query);
+      } else {
+        data = await api.leads.getAll();
       }
+      setLeads(data);
+      setLastUpdated(new Date());
+    } catch (error) {
+      console.error('Failed to fetch leads:', error);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   React.useEffect(() => {
-      fetchLeads(debouncedSearchQuery);
+    fetchLeads(debouncedSearchQuery);
   }, [debouncedSearchQuery]);
 
   const handleNavClick = (navTitle: string) => {
@@ -230,12 +230,12 @@ export default function SmartViewsPage() {
 
   // Format date helper
   const formatDate = (dateString: string) => {
-      if (!dateString) return '';
-      try {
-          return new Date(dateString).toLocaleString();
-      } catch (e) {
-          return dateString;
-      }
+    if (!dateString) return '';
+    try {
+      return new Date(dateString).toLocaleString();
+    } catch (e) {
+      return dateString;
+    }
   };
 
   return (
@@ -262,11 +262,11 @@ export default function SmartViewsPage() {
               <div className="flex items-center gap-2 text-sm">
                 <span className="w-2 h-2 bg-green-500 rounded-full"></span>
                 <span className="text-gray-600">Last Updated: {lastUpdated.toLocaleTimeString()} |</span>
-                <button 
-                    onClick={() => fetchLeads(searchQuery)}
-                    className="text-blue-600 hover:underline font-medium"
+                <button
+                  onClick={() => fetchLeads(searchQuery)}
+                  className="text-blue-600 hover:underline font-medium"
                 >
-                    Refresh
+                  Refresh
                 </button>
               </div>
             </div>
@@ -281,7 +281,6 @@ export default function SmartViewsPage() {
                 Import Patients
               </button>
               <button
-                onClick={() => setIsModalOpen(true)}
                 className="flex items-center justify-center w-10 h-10 bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
               >
                 <PlusIcon />
@@ -353,9 +352,9 @@ export default function SmartViewsPage() {
                   </thead>
                   <tbody className="divide-y divide-gray-200">
                     {isLoading ? (
-                       <tr>
-                          <td colSpan={7} className="px-4 py-12 text-center text-gray-500">Loading...</td>
-                       </tr>
+                      <tr>
+                        <td colSpan={7} className="px-4 py-12 text-center text-gray-500">Loading...</td>
+                      </tr>
                     ) : activeTab === 0 ? (
                       filteredData.length > 0 ? (
                         // Show filtered data for first tab
@@ -370,7 +369,7 @@ export default function SmartViewsPage() {
                               />
                             </td>
                             <td className="px-4 py-3 text-sm text-gray-900">
-                                {row.name || (row.firstName && row.lastName ? `${row.firstName} ${row.lastName}` : (row.firstName || row.lastName || 'Unknown'))}
+                              {row.name || (row.firstName && row.lastName ? `${row.firstName} ${row.lastName}` : (row.firstName || row.lastName || 'Unknown'))}
                             </td>
                             <td className="px-4 py-3 text-sm text-gray-600 max-w-md truncate">{row.notes || '-'}</td>
                             <td className="px-4 py-3 text-sm text-gray-600">{formatDate(row.createdAt || row.activityDate)}</td>

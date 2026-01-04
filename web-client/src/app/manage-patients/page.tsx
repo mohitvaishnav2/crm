@@ -74,6 +74,8 @@ export default function ManagePatientsPage() {
   const [dataRange, setDataRange] = useState('Last Activity');
   const [timeFilter, setTimeFilter] = useState('All Time');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isActionsOpen, setIsActionsOpen] = useState(false);
+  const [selectedAction, setSelectedAction] = useState('Actions');
 
   // Simulated data - will be replaced with backend data
   const totalRecords = 80; // Temporary: simulating 80 records to test pagination
@@ -162,14 +164,87 @@ export default function ManagePatientsPage() {
               <div className="flex-1"></div>
 
               {/* Actions Dropdown */}
-              <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors text-sm font-medium bg-white">
-                Actions
-                <ChevronDownIcon />
-              </button>
+              <div className="relative">
+                <button
+                  onClick={() => setIsActionsOpen(!isActionsOpen)}
+                  className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors text-sm font-medium bg-white"
+                >
+                  {selectedAction}
+                  <ChevronDownIcon />
+                </button>
+
+                {isActionsOpen && (
+                  <>
+                    {/* Backdrop */}
+                    <div
+                      className="fixed inset-0 z-10"
+                      onClick={() => setIsActionsOpen(false)}
+                    />
+
+                    {/* Dropdown Menu */}
+                    <div className="absolute right-0 mt-2 w-56 bg-white border border-gray-200 rounded-lg shadow-lg z-20 py-1">
+                      <button
+                        onClick={() => {
+                          setSelectedAction('Mass Update');
+                          setIsActionsOpen(false);
+                        }}
+                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                      >
+                        Mass Update
+                      </button>
+                      <button
+                        onClick={() => {
+                          setSelectedAction('Delete');
+                          setIsActionsOpen(false);
+                        }}
+                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                      >
+                        Delete
+                      </button>
+                      <button
+                        onClick={() => {
+                          setSelectedAction('Export Calendar');
+                          setIsActionsOpen(false);
+                        }}
+                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                      >
+                        Export Calendar
+                      </button>
+                      <button
+                        onClick={() => {
+                          setSelectedAction('Change Patient Owner');
+                          setIsActionsOpen(false);
+                        }}
+                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                      >
+                        Change Patient Owner
+                      </button>
+                      <button
+                        onClick={() => {
+                          setSelectedAction('Export Patients');
+                          setIsActionsOpen(false);
+                        }}
+                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                      >
+                        Export Patients
+                      </button>
+                      <button
+                        onClick={() => {
+                          setSelectedAction('Reset All Filters');
+                          setIsActionsOpen(false);
+                        }}
+                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                      >
+                        Reset All Filters
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
 
               {/* Import Patients */}
               <button
-                onClick={() => setIsImportModalOpen(true)}
+                onClick={() => setIsModalOpen(true)}
                 className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors text-sm font-medium bg-white"
               >
                 <DownloadIcon />
@@ -178,7 +253,6 @@ export default function ManagePatientsPage() {
 
               {/* Add Button */}
               <button
-                onClick={() => setIsModalOpen(true)}
                 className="flex items-center justify-center w-10 h-10 bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
               >
                 <PlusIcon />
@@ -227,10 +301,41 @@ export default function ManagePatientsPage() {
                   <span className="text-sm text-gray-600">Patient Source:</span>
                   <Dropdown
                     options={[
+                      { value: 'Google Form', label: 'Google Form' },
+                      { value: 'Hospital', label: 'Hospital' },
+                      { value: 'Import Sales', label: 'Import Sales' },
+                      { value: 'Inbound Email', label: 'Inbound Email' },
                       { value: 'Inbound Phone Call', label: 'Inbound Phone Call' },
+                      { value: 'International Patient', label: 'International Patient' },
+                      { value: 'IPD LGF', label: 'IPD LGF' },
+                      { value: 'Landing Page', label: 'Landing Page' },
+                      { value: 'Organic Search', label: 'Organic Search' },
+                      { value: 'Outbound Phone Call', label: 'Outbound Phone Call' },
+                      { value: 'Patient Experience Referral', label: 'Patient Experience Referral' },
+                      { value: 'Patient Referral', label: 'Patient Referral' },
+                      { value: 'Pay Per Click Ads', label: 'Pay Per Click Ads' },
+                      { value: 'Polyclinic LGF', label: 'Polyclinic LGF' },
+                      { value: 'Practo', label: 'Practo' },
+                      { value: 'Pradha Homecare', label: 'Pradha Homecare' },
+                      { value: 'PSU', label: 'PSU' },
+                      { value: 'PSU Corporate', label: 'PSU Corporate' },
+                      { value: 'Pvt. Corporate', label: 'Pvt. Corporate' },
+                      { value: 'RWA', label: 'RWA' },
+                      { value: 'Sanjeevi GN', label: 'Sanjeevi GN' },
+                      { value: 'Social Media', label: 'Social Media' },
+                      { value: 'Spam', label: 'Spam' },
+                      { value: 'Trade', label: 'Trade' },
+                      { value: 'Unknown', label: 'Unknown' },
+                      { value: 'Walk-in', label: 'Walk-in' },
+                      { value: 'Web Form', label: 'Web Form' },
                       { value: 'Website', label: 'Website' },
-                      { value: 'Referral', label: 'Referral' },
-                      { value: 'Walk-in', label: 'Walk-in' }
+                      { value: 'WhatsApp', label: 'WhatsApp' },
+                      { value: 'WhatsApp Digital Marketing LP', label: 'WhatsApp Digital Marketing LP' },
+                      { value: 'WhatsApp Lab', label: 'WhatsApp Lab' },
+                      { value: 'WhatsApp Pharmacy', label: 'WhatsApp Pharmacy' },
+                      { value: 'WhatsApp Support', label: 'WhatsApp Support' },
+                      { value: 'WhatsApp GN', label: 'WhatsApp GN' },
+                      { value: 'WhatsApp Polyclinic', label: 'WhatsApp Polyclinic' }
                     ]}
                     value={patientSource}
                     onChange={setPatientSource}
@@ -260,8 +365,8 @@ export default function ManagePatientsPage() {
                   <Dropdown
                     options={[
                       { value: 'Last Activity', label: 'Last Activity' },
-                      { value: 'Created Date', label: 'Created Date' },
-                      { value: 'Modified Date', label: 'Modified Date' }
+                      { value: 'Created On', label: 'Created On' },
+                      { value: 'Modified On', label: 'Modified On' }
                     ]}
                     value={dataRange}
                     onChange={setDataRange}
@@ -274,9 +379,17 @@ export default function ManagePatientsPage() {
                 <Dropdown
                   options={[
                     { value: 'All Time', label: 'All Time' },
+                    { value: 'Custom', label: 'Custom' },
+                    { value: 'Yesterday', label: 'Yesterday' },
                     { value: 'Today', label: 'Today' },
+                    { value: 'Last Week', label: 'Last Week' },
                     { value: 'This Week', label: 'This Week' },
-                    { value: 'This Month', label: 'This Month' }
+                    { value: 'Last Month', label: 'Last Month' },
+                    { value: 'This Month', label: 'This Month' },
+                    { value: 'Last Year', label: 'Last Year' },
+                    { value: 'This Year', label: 'This Year' },
+                    { value: 'Last 7 Days', label: 'Last 7 Days' },
+                    { value: 'Last 30 Days', label: 'Last 30 Days' }
                   ]}
                   value={timeFilter}
                   onChange={setTimeFilter}

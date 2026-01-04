@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import LeftSidebar from '../left-sidebar/page';
 import Header from '../../components/Header';
 import AddPatientModal from '../../components/AddPatientModal';
+import Dropdown from '../../components/Dropdown';
 
 // --- Sample Data ---
 const SAMPLE_TASKS = [
@@ -110,6 +111,9 @@ export default function ManageTasksPage() {
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isActionsOpen, setIsActionsOpen] = useState(false);
+  const [selectedAction, setSelectedAction] = useState('Actions');
+  const [statusFilter, setStatusFilter] = useState('Pending and Overdue');
 
   const handleNavClick = (navTitle: string) => {
     setActiveNav(navTitle);
@@ -154,6 +158,68 @@ export default function ManageTasksPage() {
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
+  };
+
+  // Action handlers
+  const handleMassUpdate = () => {
+    setSelectedAction('Mass Update');
+    if (selectedRows.length === 0) {
+      alert('Please select at least one task to update');
+      return;
+    }
+    alert(`Mass updating ${selectedRows.length} task(s)`);
+    // TODO: Implement mass update logic
+    setIsActionsOpen(false);
+  };
+
+  const handleDelete = () => {
+    setSelectedAction('Delete');
+    if (selectedRows.length === 0) {
+      alert('Please select at least one task to delete');
+      return;
+    }
+    const confirmed = confirm(`Are you sure you want to delete ${selectedRows.length} task(s)?`);
+    if (confirmed) {
+      alert(`Deleted ${selectedRows.length} task(s)`);
+      setSelectedRows([]);
+      // TODO: Implement delete logic
+    }
+    setIsActionsOpen(false);
+  };
+
+  const handleExportCalendar = () => {
+    setSelectedAction('Export Calendar');
+    alert('Exporting tasks to calendar...');
+    // TODO: Implement export to calendar logic
+    setIsActionsOpen(false);
+  };
+
+  const handleChangeTaskOwner = () => {
+    setSelectedAction('Change Task Owner');
+    if (selectedRows.length === 0) {
+      alert('Please select at least one task to change owner');
+      return;
+    }
+    const newOwner = prompt('Enter new task owner name:');
+    if (newOwner) {
+      alert(`Changed owner to ${newOwner} for ${selectedRows.length} task(s)`);
+      // TODO: Implement change owner logic
+    }
+    setIsActionsOpen(false);
+  };
+
+  const handleExportTasks = () => {
+    setSelectedAction('Export Tasks');
+    alert('Exporting tasks to CSV...');
+    // TODO: Implement export to CSV logic
+    setIsActionsOpen(false);
+  };
+
+  const handleResetFilters = () => {
+    setSelectedAction('Reset All Filters');
+    setSearchQuery('');
+    alert('All filters have been reset');
+    setIsActionsOpen(false);
   };
 
   return (
@@ -212,10 +278,65 @@ export default function ManageTasksPage() {
               <div className="flex-1"></div>
 
               {/* Actions Dropdown */}
-              <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors text-sm font-medium bg-white">
-                Actions
-                <ChevronDownIcon />
-              </button>
+              <div className="relative">
+                <button
+                  onClick={() => setIsActionsOpen(!isActionsOpen)}
+                  className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors text-sm font-medium bg-white"
+                >
+                  {selectedAction}
+                  <ChevronDownIcon />
+                </button>
+
+                {isActionsOpen && (
+                  <>
+                    {/* Backdrop */}
+                    <div
+                      className="fixed inset-0 z-10"
+                      onClick={() => setIsActionsOpen(false)}
+                    />
+
+                    {/* Dropdown Menu */}
+                    <div className="absolute right-0 mt-2 w-56 bg-white border border-gray-200 rounded-lg shadow-lg z-20 py-1">
+                      <button
+                        onClick={handleMassUpdate}
+                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                      >
+                        Mass Update
+                      </button>
+                      <button
+                        onClick={handleDelete}
+                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                      >
+                        Delete
+                      </button>
+                      <button
+                        onClick={handleExportCalendar}
+                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                      >
+                        Export Calendar
+                      </button>
+                      <button
+                        onClick={handleChangeTaskOwner}
+                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                      >
+                        Change Task Owner
+                      </button>
+                      <button
+                        onClick={handleExportTasks}
+                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                      >
+                        Export Tasks
+                      </button>
+                      <button
+                        onClick={handleResetFilters}
+                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                      >
+                        Reset All Filters
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
 
             {/* Filters Row */}
@@ -231,12 +352,20 @@ export default function ManageTasksPage() {
                 </select>
 
                 {/* Pending & Overdue */}
-                <select className="px-3 py-2 border border-gray-200 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white">
-                  <option>Pending & Overdue</option>
-                  <option>Pending</option>
-                  <option>Overdue</option>
-                  <option>Completed</option>
-                </select>
+                <Dropdown
+                  options={[
+                    { value: 'All Statuses', label: 'All Statuses' },
+                    { value: 'Pending', label: 'Pending' },
+                    { value: 'Overdue', label: 'Overdue' },
+                    { value: 'Pending and Overdue', label: 'Pending and Overdue' },
+                    { value: 'Completed', label: 'Completed' },
+                    { value: 'Cancelled', label: 'Cancelled' }
+                  ]}
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  placeholder="Select Status"
+                  className="min-w-[180px]"
+                />
 
                 {/* Me (Manish Kumar) */}
                 <select className="px-3 py-2 border border-gray-200 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white">

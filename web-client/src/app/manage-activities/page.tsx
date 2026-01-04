@@ -114,7 +114,6 @@ export default function ManageActivitiesPage() {
                   Import Activities
                 </button>
                 <button
-                  onClick={() => setIsModalOpen(true)}
                   className="flex items-center justify-center w-10 h-10 bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
                 >
                   <PlusIcon />
